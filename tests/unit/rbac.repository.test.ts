@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { rbacRepository } from "@/app/repositories/rbac.repository";
+
+import { rbacRepository } from "@/modules/admin/repositories/rbac.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("RbacRepository", () => {

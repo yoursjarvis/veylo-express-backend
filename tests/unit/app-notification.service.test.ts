@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { notificationService } from "@/app/services/notification.service";
-import { notificationRepository } from "@/app/repositories/notification.repository";
+
+import { notificationRepository } from "@/modules/core/repositories/notification.repository";
+import { notificationService } from "@/modules/core/services/notification.service";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 // Mock notificationRepository functions
-vi.mock("@/app/repositories/notification.repository", () => ({
+vi.mock("@/modules/core/repositories/notification.repository", () => ({
   notificationRepository: {
     getNotifications: vi.fn(),
     findById: vi.fn(),

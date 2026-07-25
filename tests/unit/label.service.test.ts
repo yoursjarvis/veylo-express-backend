@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { labelService } from "../../src/app/services/label.service";
 
 const { labelRepositoryMock } = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ const { labelRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/label.repository", () => ({
+vi.mock("@/modules/pm/repositories/label.repository", () => ({
   labelRepository: labelRepositoryMock,
 }));
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { checklistTemplateService } from "../../src/app/services/checklist-template.service";
 import { prismaMock } from "../../tests/helpers/db";
 
@@ -17,11 +18,11 @@ const { taskRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/task-extras.repository", () => ({
+vi.mock("@/modules/pm/repositories/task-extras.repository", () => ({
   taskExtrasRepository: taskExtrasRepositoryMock,
 }));
 
-vi.mock("@/app/repositories/task.repository", () => ({
+vi.mock("@/modules/pm/repositories/task.repository", () => ({
   taskRepository: taskRepositoryMock,
 }));
 

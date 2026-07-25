@@ -1,4 +1,5 @@
 import { test, vi } from "vitest";
+
 import { config } from "@/utils/config";
 
 const { betterAuthConfig, orgPluginConfig } = vi.hoisted(() => ({

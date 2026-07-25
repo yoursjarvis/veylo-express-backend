@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { slackWebhookRepository } from "@/app/repositories/slack-webhook.repository";
+
+import { slackWebhookRepository } from "@/modules/pm/repositories/slack-webhook.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("SlackWebhookRepository", () => {

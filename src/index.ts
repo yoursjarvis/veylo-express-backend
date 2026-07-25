@@ -4,7 +4,7 @@ import http from "http";
 import https from "https";
 
 import app from "@/app";
-import "@/app/workers/index";
+import "@/core/workers/index";
 import "@/monitoring/tracing";
 import { webSocketManager } from "@/core/notification";
 import { logger } from "@/lib/logger";

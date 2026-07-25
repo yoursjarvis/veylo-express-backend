@@ -1,7 +1,7 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
 import { Router, Request } from "express";
 
-import { rbacController } from "@/app/http/controllers/rbac.controller";
+import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { rbacController } from "@/modules/admin/controllers/rbac.controller";
 
 const rbacRoutes = Router();
 

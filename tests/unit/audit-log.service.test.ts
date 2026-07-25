@@ -5,7 +5,7 @@ const { mockAdd, mockQueueAdd } = vi.hoisted(() => ({
   mockQueueAdd: vi.fn(),
 }));
 
-vi.mock("@/app/queues/audit-log.queue", () => ({
+vi.mock("@/core/queues/audit-log.queue", () => ({
   auditLogWriteQueue: {
     add: mockAdd,
   },
@@ -53,11 +53,11 @@ const { notificationServiceMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/services/notification.service", () => ({
+vi.mock("@/modules/core/services/notification.service", () => ({
   notificationService: notificationServiceMock,
 }));
 
-import { auditLogService } from "@/app/services/audit-log.service";
+import { auditLogService } from "@/modules/admin/services/audit-log.service";
 
 import { prismaMock } from "../helpers/db";
 

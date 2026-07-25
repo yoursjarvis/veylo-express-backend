@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { taskService } from "@/app/services/task.service";
-import { taskRepository } from "@/app/repositories/task.repository";
-import { automationService } from "@/app/services/automation.service";
-import { notificationService } from "@/app/services/notification.service";
-import { workflowService } from "@/app/services/workflow.service";
-import { mediaService } from "@/core/media";
-import { rbacService } from "@/app/services/rbac.service";
 
-vi.mock("@/app/repositories/task.repository", () => ({
+import { taskRepository } from "@/modules/pm/repositories/task.repository";
+import { automationService } from "@/modules/pm/services/automation.service";
+import { notificationService } from "@/modules/core/services/notification.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
+import { taskService } from "@/modules/pm/services/task.service";
+import { workflowService } from "@/modules/pm/services/workflow.service";
+import { mediaService } from "@/core/media";
+
+vi.mock("@/modules/pm/repositories/task.repository", () => ({
   taskRepository: {
     findTaskById: vi.fn(),
     findTaskStatusById: vi.fn(),
@@ -33,7 +34,7 @@ vi.mock("@/app/repositories/task.repository", () => ({
   },
 }));
 
-vi.mock("@/app/services/automation.service", () => ({
+vi.mock("@/modules/pm/services/automation.service", () => ({
   automationService: {
     handleTaskCreated: vi.fn().mockResolvedValue(undefined),
     handleTaskStatusChanged: vi.fn().mockResolvedValue(undefined),
@@ -41,14 +42,14 @@ vi.mock("@/app/services/automation.service", () => ({
   },
 }));
 
-vi.mock("@/app/services/notification.service", () => ({
+vi.mock("@/modules/core/services/notification.service", () => ({
   notificationService: {
     handleTaskCreated: vi.fn().mockResolvedValue(undefined),
     handleTaskUpdated: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
-vi.mock("@/app/services/workflow.service", () => ({
+vi.mock("@/modules/pm/services/workflow.service", () => ({
   workflowService: {
     validateTransition: vi.fn().mockResolvedValue(true),
   },
@@ -61,7 +62,7 @@ vi.mock("@/core/media", () => ({
   },
 }));
 
-vi.mock("@/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: {
     authorize: vi.fn().mockResolvedValue(true),
   },

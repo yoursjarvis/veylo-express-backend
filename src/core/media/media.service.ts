@@ -2,7 +2,7 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 
-import { mediaQueue } from "@/app/queues/media.queue";
+import { mediaQueue } from "@/core/queues/media.queue";
 import { logger } from "@/lib/logger";
 import prisma from "@/lib/prisma";
 import { config } from "@/utils/config";

@@ -2,9 +2,10 @@ import { env } from "@/utils/env";
 
 export default {
   name: env("APP_NAME").string("Veylo API"),
-  env: env("NODE_ENV").enum(
-    ["development", "production", "test"] as const,
-    "development",
+  env: env("APP_ENV").string(
+    env("NODE_ENV").string("local") === "development"
+      ? "local"
+      : env("NODE_ENV").string("local"),
   ),
   debug: env("APP_DEBUG").boolean(false),
   port: env("PORT").int(4000),

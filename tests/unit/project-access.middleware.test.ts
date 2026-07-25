@@ -5,8 +5,8 @@ import {
   verifyWorkspaceAdmin,
   verifyProjectAccess,
   verifyProjectAdmin,
-} from "@/app/http/middlewares/project-access.middleware";
-import { rbacService } from "@/app/services/rbac.service";
+} from "@/core/middleware/project-access.middleware";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 import {
   UnauthorizedException,
   ForbiddenException,

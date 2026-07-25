@@ -32,7 +32,8 @@ vi.mock("@/lib/logger", () => ({
   },
 }));
 
-import { healthController } from "@/app/http/controllers/health.controller";
+import { healthController } from "@/modules/core/controllers/health.controller";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 function createMockReqRes() {

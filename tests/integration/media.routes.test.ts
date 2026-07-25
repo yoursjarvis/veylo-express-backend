@@ -32,7 +32,7 @@ vi.mock("../../src/core/media", () => ({
   mediaService: mockMediaService,
 }));
 
-import { rbacService } from "@/app/services/rbac.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 import prisma from "@/lib/prisma";
 
 import { setMockUser } from "../helpers/auth";

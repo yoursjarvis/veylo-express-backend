@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { epicRepository } from "@/app/repositories/epic.repository";
+
+import { epicRepository } from "@/modules/pm/repositories/epic.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("EpicRepository", () => {

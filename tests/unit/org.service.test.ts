@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { orgService } from "../../src/app/services/org.service";
 
 const { orgRepositoryMock } = vi.hoisted(() => ({
@@ -25,7 +26,7 @@ const { redisMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/org.repository", () => ({
+vi.mock("@/modules/admin/repositories/org.repository", () => ({
   orgRepository: orgRepositoryMock,
 }));
 

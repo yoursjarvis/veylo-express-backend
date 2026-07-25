@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mediaService } from "@/app/services/media.service";
+
+import { mediaRepository } from "@/modules/core/repositories/media.repository";
+import { mediaService } from "@/modules/core/services/media.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 import { mediaService as coreMediaService } from "@/core/media";
-import { mediaRepository } from "@/app/repositories/media.repository";
-import { rbacService } from "@/app/services/rbac.service";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 // Mock coreMediaService functions
@@ -14,7 +16,7 @@ vi.mock("@/core/media", () => ({
 }));
 
 // Mock mediaRepository functions
-vi.mock("@/app/repositories/media.repository", () => ({
+vi.mock("@/modules/core/repositories/media.repository", () => ({
   mediaRepository: {
     updateUserAvatar: vi.fn(),
     findOrgMember: vi.fn(),

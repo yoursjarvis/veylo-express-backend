@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { workspaceService } from "../../src/app/services/workspace.service";
 
 const { workspaceRepositoryMock } = vi.hoisted(() => ({
@@ -26,11 +27,11 @@ const { rbacServiceMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/workspace.repository", () => ({
+vi.mock("@/modules/admin/repositories/workspace.repository", () => ({
   workspaceRepository: workspaceRepositoryMock,
 }));
 
-vi.mock("@/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: rbacServiceMock,
 }));
 

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { objectiveRepository } from "@/app/repositories/objective.repository";
+
+import { objectiveRepository } from "@/modules/pm/repositories/objective.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("ObjectiveRepository", () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { docService } from "../../src/app/services/doc.service";
-import { prismaMock } from "../helpers/db";
 import { rbacService } from "../../src/app/services/rbac.service";
+import { prismaMock } from "../helpers/db";
 
 const { docRepositoryMock } = vi.hoisted(() => ({
   docRepositoryMock: {
@@ -34,7 +35,7 @@ const { docRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/doc.repository", () => ({
+vi.mock("@/modules/pm/repositories/doc.repository", () => ({
   docRepository: docRepositoryMock,
 }));
 

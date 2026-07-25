@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
 import { mediaService } from "@/core/media/media.service";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 // Mock fs/promises and config with hoisting
@@ -23,7 +25,7 @@ vi.mock("@/utils/config", () => ({
   config: configMock,
 }));
 
-vi.mock("@/app/queues/media.queue", () => ({
+vi.mock("@/core/queues/media.queue", () => ({
   mediaQueue: {
     add: mediaQueueAddMock,
   },

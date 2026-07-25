@@ -6,18 +6,18 @@ import express, { type Request, type Response } from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 
-import { healthController } from "@/app/http/controllers/health.controller";
-import { metricsMiddleware } from "@/app/http/middlewares/metrics.middleware";
-import { requestIdMiddleware } from "@/app/http/middlewares/request-id.middleware";
+import { errorMiddleware } from "@/core/middleware/error-handler.middlware";
+import { metricsMiddleware } from "@/core/middleware/metrics.middleware";
+import { rateLimit } from "@/core/middleware/rate-limit.middleware";
+import { requestContextStoreMiddleware } from "@/core/middleware/request-context-store.middleware";
+import { requestIdMiddleware } from "@/core/middleware/request-id.middleware";
 import { auth } from "@/lib/auth/auth";
 import { logger } from "@/lib/logger";
+import { healthController } from "@/modules/core/controllers/health.controller";
 import { register } from "@/monitoring/metrics";
 import { routes } from "@/routes";
 import { config } from "@/utils/config";
 
-import { errorMiddleware } from "./app/http/middlewares/error-handler.middlware";
-import { rateLimit } from "./app/http/middlewares/rate-limit.middleware";
-import { requestContextStoreMiddleware } from "./app/http/middlewares/request-context-store.middleware";
 import { bullBoardAdapter } from "./lib/bull-board";
 
 const app = express();

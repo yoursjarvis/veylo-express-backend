@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { portfolioService } from "@/app/services/portfolio.service";
+
+import { portfolioService } from "@/modules/pm/services/portfolio.service";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("PortfolioService", () => {

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { notificationRepository } from "@/app/repositories/notification.repository";
+
+import { notificationRepository } from "@/modules/core/repositories/notification.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("NotificationRepository", () => {

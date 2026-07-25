@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from "vitest";
+
 import { ResendDriver } from "@/core/mail/drivers/resend.driver";
 import { SmtpDriver } from "@/core/mail/drivers/smtp.driver";
 

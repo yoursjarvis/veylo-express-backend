@@ -3,13 +3,15 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import prisma from "../../lib/prisma";
+import prisma from "@/lib/prisma";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 interface PermissionSeed {
-  module: string;
+  code?: string;
+  domain?: string;
+  module?: string;
   resource: string;
   action: string;
   description?: string;
@@ -33,7 +35,6 @@ async function main() {
     );
   }
 
-  // Validate the schema of the permissions
   if (!Array.isArray(masterPermissions)) {
     throw new Error(
       "Invalid permissions.json structure: expected an array of permissions",
@@ -41,14 +42,13 @@ async function main() {
   }
 
   for (const p of masterPermissions) {
-    if (!p.module || !p.resource || !p.action) {
+    if (!p.resource || !p.action) {
       throw new Error(
-        `Invalid permission entry: ${JSON.stringify(p)}. "module", "resource", and "action" are required fields.`,
+        `Invalid permission entry: ${JSON.stringify(p)}. "resource" and "action" are required fields.`,
       );
     }
   }
 
-  // Fetch all existing permissions including soft-deleted ones
   const existingPermissions = await prisma.permission.findManyWithTrashed();
 
   const existingMap = new Map<string, (typeof existingPermissions)[0]>();
@@ -62,23 +62,22 @@ async function main() {
     const key = `${p.resource}:${p.action}`;
     activeKeys.add(key);
 
+    const moduleName = p.domain || p.module || "PROJECT_MANAGEMENT";
     const existing = existingMap.get(key);
 
     if (existing) {
-      // If it exists, update it
       await prisma.permission.update({
         where: { id: existing.id },
         data: {
-          module: p.module,
+          module: moduleName,
           description: p.description ?? null,
-          deletedAt: null, // Restore if it was soft-deleted
+          deletedAt: null,
         },
       });
     } else {
-      // If it doesn't exist, create it
       await prisma.permission.create({
         data: {
-          module: p.module,
+          module: moduleName,
           resource: p.resource,
           action: p.action,
           description: p.description ?? null,
@@ -87,7 +86,6 @@ async function main() {
     }
   }
 
-  // Soft delete any permissions in the database that are NOT in permissions.json
   for (const dbP of existingPermissions) {
     const key = `${dbP.resource}:${dbP.action}`;
     if (!activeKeys.has(key) && dbP.deletedAt === null) {

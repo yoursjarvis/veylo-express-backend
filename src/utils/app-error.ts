@@ -1,5 +1,5 @@
-import { HTTP_STATUS, HttpStatusCodeType } from "@/app/constants/http";
-import { ErrorCodeEnum, ErrorCodeEnumType } from "@/app/enums/error-code.enum";
+import { HTTP_STATUS, HttpStatusCodeType } from "@/core/constants/http";
+import { ErrorCodeEnum, ErrorCodeEnumType } from "@/core/enums/error-code.enum";
 
 export interface AppErrorOptions {
   statusCode?: HttpStatusCodeType;

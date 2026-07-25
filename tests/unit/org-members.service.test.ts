@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { orgMembersService } from "@/app/services/org-members.service";
-import { orgMembersRepository } from "@/app/repositories/org-members.repository";
-import { rbacService } from "@/app/services/rbac.service";
-import { mediaService } from "@/app/services/media.service";
+
+import { orgMembersRepository } from "@/modules/admin/repositories/org-members.repository";
+import { mediaService } from "@/modules/core/services/media.service";
+import { orgMembersService } from "@/modules/admin/services/org-members.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 import { auth } from "@/lib/auth/auth";
 import prisma from "@/lib/prisma";
 
 // Mock orgMembersRepository
-vi.mock("@/app/repositories/org-members.repository", () => ({
+vi.mock("@/modules/admin/repositories/org-members.repository", () => ({
   orgMembersRepository: {
     findCallerMember: vi.fn(),
     findTargetMember: vi.fn(),
@@ -24,14 +25,14 @@ vi.mock("@/app/repositories/org-members.repository", () => ({
 }));
 
 // Mock rbacService
-vi.mock("@/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: {
     authorize: vi.fn(),
   },
 }));
 
 // Mock mediaService
-vi.mock("@/app/services/media.service", () => ({
+vi.mock("@/modules/core/services/media.service", () => ({
   mediaService: {
     uploadAvatar: vi.fn(),
   },

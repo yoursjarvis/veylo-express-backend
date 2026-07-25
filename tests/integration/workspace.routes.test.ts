@@ -25,7 +25,7 @@ import { clearMockUser, setMockUser } from "../helpers/auth";
 import { createUser, createWorkspace } from "../helpers/factories";
 const prismaMock = prisma as unknown;
 
-import { rbacService } from "@/app/services/rbac.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 
 describe("Workspace API Endpoint Integration Tests (/api/v1/workspaces)", () => {
   beforeEach(() => {

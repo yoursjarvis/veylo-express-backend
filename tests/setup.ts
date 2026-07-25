@@ -35,7 +35,7 @@ vi.mock("@/lib/prisma", () => ({
   default: prismaMock,
   basePrisma: prismaMock,
 }));
-vi.mock("@/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: {
     getPermissions: vi.fn(),
     getOrganizationRoles: vi.fn(),

@@ -1,10 +1,10 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
 import { Router, Request } from "express";
 
-import { auditLogController } from "@/app/http/controllers/audit-log.controller";
-import { workspaceController } from "@/app/http/controllers/workspace.controller";
-import { kpiController } from "@/app/http/controllers/kpi.controller";
-import { requireAuth } from "@/app/http/middlewares/require-auth.middleware";
+import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requireAuth } from "@/core/middleware/require-auth.middleware";
+import { auditLogController } from "@/modules/admin/controllers/audit-log.controller";
+import { workspaceController } from "@/modules/admin/controllers/workspace.controller";
+import { kpiController } from "@/modules/pm/controllers/kpi.controller";
 
 export const workspaceRoutes = Router();
 
@@ -20,7 +20,7 @@ const extractContext = (req: Request) => ({
 });
 
 workspaceRoutes.get(
-  "\/",
+  "/",
   requireAuth,
   requirePermission("workspace:read", extractContext),
   requirePermission("workspace:read", extractContext),
@@ -28,7 +28,7 @@ workspaceRoutes.get(
 );
 
 workspaceRoutes.post(
-  "\/",
+  "/",
   requireAuth,
   requirePermission("workspace:create", extractContext),
   requirePermission("workspace:create", extractContext),
@@ -36,7 +36,7 @@ workspaceRoutes.post(
 );
 
 workspaceRoutes.patch(
-  "\/:id",
+  "/:id",
   requireAuth,
   requirePermission("workspace:update", extractContext),
   requirePermission("workspace:update", extractContext),
@@ -44,56 +44,56 @@ workspaceRoutes.patch(
 );
 
 workspaceRoutes.delete(
-  "\/:id",
+  "/:id",
   requireAuth,
   requirePermission("workspace:delete", extractContext),
   workspaceController.deleteWorkspace,
 );
 
 workspaceRoutes.post(
-  "\/:id\/restore",
+  "/:id/restore",
   requireAuth,
   requirePermission("workspace:restore", extractContext),
   workspaceController.restoreWorkspace,
 );
 
 workspaceRoutes.delete(
-  "\/:id\/force",
+  "/:id/force",
   requireAuth,
   requirePermission("workspace:force-delete", extractContext),
   workspaceController.forceDeleteWorkspace,
 );
 
 workspaceRoutes.get(
-  "\/:id\/members",
+  "/:id/members",
   requireAuth,
   requirePermission("workspace:read", extractContext),
   workspaceController.getWorkspaceMembers,
 );
 
 workspaceRoutes.post(
-  "\/:id\/members",
+  "/:id/members",
   requireAuth,
   requirePermission("workspace:invite-members", extractContext),
   workspaceController.addWorkspaceMembers,
 );
 
 workspaceRoutes.delete(
-  "\/:id\/members\/:userId",
+  "/:id/members/:userId",
   requireAuth,
   requirePermission("workspace:remove-members", extractContext),
   workspaceController.removeWorkspaceMember,
 );
 
 workspaceRoutes.get(
-  "\/:id\/audit-logs",
+  "/:id/audit-logs",
   requireAuth,
   requirePermission("audit-log:read", extractContext),
   auditLogController.getLogs,
 );
 
 workspaceRoutes.post(
-  "\/:id\/audit-logs\/export",
+  "/:id/audit-logs/export",
   requireAuth,
   requirePermission("audit-log:export", extractContext),
   auditLogController.exportLogs,

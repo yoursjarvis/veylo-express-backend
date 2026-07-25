@@ -35,6 +35,7 @@ vi.mock("../src/lib/auth/auth", async () => {
 });
 
 import { auditLogController } from "../src/app/http/controllers/audit-log.controller";
+
 import { setMockUser } from "./helpers/auth";
 import { createUser } from "./helpers/factories";
 

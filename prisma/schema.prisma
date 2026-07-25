@@ -41,6 +41,8 @@ model User {
   timezone                String?  @map("timezone")
   dateTimeFormat          String?  @map("date_time_format")
 
+  userOrgs              UserOrganization[]
+  teamMemberships       TeamMember[]
   sessions              Session[]
   accounts              Account[]
   members               Member[]
@@ -145,18 +147,33 @@ model Verification {
 }
 
 model Organization {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  name      String
-  slug      String?   @unique
-  logo      String?
-  ownerId   String    @map("owner_id") @db.Uuid
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  metadata  Json?
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  name               String
+  slug               String?   @unique
+  logo               String?
+  ownerId            String?   @map("owner_id") @db.Uuid
 
-  owner               User                    @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  isPmEnabled        Boolean   @default(true)  @map("is_pm_enabled")
+  pmCustomDomain     String?   @map("pm_custom_domain")
+
+  isHrmsEnabled      Boolean   @default(false) @map("is_hrms_enabled")
+  hrmsCustomDomain   String?   @map("hrms_custom_domain")
+
+  isHiringEnabled    Boolean   @default(false) @map("is_hiring_enabled")
+  hiringCustomDomain String?   @map("hiring_custom_domain")
+
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+  metadata           Json?
+
+  owner               User?                   @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members             Member[]
+  userOrgs            UserOrganization[]
+  teams               Team[]
+  orgInvitations      OrganizationInvitation[]
+  hrEmployees         HREmployee[]
+  hiringJobs          HiringJob[]
   invitations         Invitation[]
   workspaces          Workspace[]
   projects            Project[]
@@ -201,6 +218,129 @@ model Organization {
   kpiLedgerEntries           KpiLedgerEntry[]
 
   @@map("organizations")
+}
+
+model UserOrganization {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  userId             String             @map("user_id") @db.Uuid
+  organizationId     String             @map("org_id") @db.Uuid
+  role               String             @default("ORG_MEMBER")
+  
+  hasPmAccess        Boolean            @default(true)  @map("has_pm_access")
+  hasHrmsAccess      Boolean            @default(false) @map("has_hrms_access")
+  hasHiringAccess    Boolean            @default(false) @map("has_hiring_access")
+  status             String             @default("ACTIVE")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  moduleRoles        UserModuleRole[]
+
+  @@unique([userId, organizationId])
+  @@map("core_user_organizations")
+}
+
+model UserModuleRole {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  userOrganizationId String           @map("user_org_id") @db.Uuid
+  module             String           
+  role               String           
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  userOrg            UserOrganization @relation(fields: [userOrganizationId], references: [id], onDelete: Cascade)
+  
+  @@unique([userOrganizationId, module, role])
+  @@map("core_user_module_roles")
+}
+
+model Team {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  orgId       String       @map("org_id") @db.Uuid
+  name        String
+  description String?
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  members      TeamMember[]
+  projects     PMProjectTeam[]
+
+  @@map("org_teams")
+}
+
+model TeamMember {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  teamId    String   @map("team_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      String   @default("MEMBER")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("org_team_members")
+}
+
+model OrganizationInvitation {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  orgId           String       @map("org_id") @db.Uuid
+  email           String
+  role            String       @default("ORG_MEMBER")
+  hasPmAccess     Boolean      @default(true)  @map("has_pm_access")
+  hasHrmsAccess   Boolean      @default(false) @map("has_hrms_access")
+  hasHiringAccess Boolean      @default(false) @map("has_hiring_access")
+  token           String       @unique
+  expiresAt       DateTime     @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  
+  organization    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("org_invitations")
+}
+
+model PMProjectTeam {
+  projectId String    @map("project_id") @db.Uuid
+  teamId    String    @map("team_id") @db.Uuid
+  
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, teamId])
+  @@map("pm_project_teams")
+}
+
+model HREmployee {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  orgId          String       @map("org_id") @db.Uuid
+  userId         String?      @map("user_id") @db.Uuid
+  firstName      String       @map("first_name")
+  lastName       String       @map("last_name")
+  email          String
+  status         String       @default("ONBOARDING")
+  department     String?
+  jobTitle       String?      @map("job_title")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("hr_employees")
+}
+
+model HiringJob {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  orgId          String       @map("org_id") @db.Uuid
+  title          String
+  description    String?      @db.Text
+  status         String       @default("OPEN")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("hiring_jobs")
 }
 
 model Member {
@@ -344,7 +484,7 @@ model Project {
   icon           String?
   template       String    @default("simple") // simple, kanban, scrum
   teamMode       String    @default("general") @map("team_mode") // software, general, hybrid
-  workspaceId    String    @map("workspace_id") @db.Uuid
+  workspaceId    String?   @map("workspace_id") @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
   taskSequence   Int       @default(0) @map("task_sequence")
   ownerId        String?   @map("owner_id") @db.Uuid
@@ -356,10 +496,11 @@ model Project {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workspace           Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace           Workspace?              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   organization        Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   owner               User?                   @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   members             ProjectMember[]
+  teams               PMProjectTeam[]
   vault               Vault?
   tasks               Task[]
   taskStatuses        TaskStatus[]

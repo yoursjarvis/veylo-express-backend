@@ -1,8 +1,8 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
 import { Router, Request } from "express";
 
-import { objectiveController } from "@/app/http/controllers/objective.controller";
-import { requireAuth } from "@/app/http/middlewares/require-auth.middleware";
+import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requireAuth } from "@/core/middleware/require-auth.middleware";
+import { objectiveController } from "@/modules/pm/controllers/objective.controller";
 
 export const objectiveRoutes = Router();
 
@@ -18,37 +18,37 @@ const extractContext = (req: Request) => ({
 });
 
 objectiveRoutes.get(
-  "\/workspaces\/:workspaceId\/objectives",
+  "/workspaces/:workspaceId/objectives",
   requireAuth,
   requirePermission("goal-okrs:read", extractContext),
   objectiveController.getObjectives,
 );
 objectiveRoutes.post(
-  "\/objectives",
+  "/objectives",
   requireAuth,
   requirePermission("goal-okrs:create", extractContext),
   objectiveController.createObjective,
 );
 objectiveRoutes.delete(
-  "\/objectives\/:id",
+  "/objectives/:id",
   requireAuth,
   requirePermission("goal-okrs:delete", extractContext),
   objectiveController.deleteObjective,
 );
 objectiveRoutes.post(
-  "\/objectives\/:id\/restore",
+  "/objectives/:id/restore",
   requireAuth,
   requirePermission("goal-okrs:restore", extractContext),
   objectiveController.restoreObjective,
 );
 objectiveRoutes.delete(
-  "\/objectives\/:id\/force",
+  "/objectives/:id/force",
   requireAuth,
   requirePermission("goal-okrs:force-delete", extractContext),
   objectiveController.forceDeleteObjective,
 );
 objectiveRoutes.put(
-  "\/objectives\/:id",
+  "/objectives/:id",
   requireAuth,
   requirePermission("goal-okrs:update", extractContext),
   objectiveController.updateObjective,

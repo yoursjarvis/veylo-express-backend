@@ -1,11 +1,11 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
 import { Router, Request } from "express";
 
-import { auditLogController } from "@/app/http/controllers/audit-log.controller";
-import { orgMembersController } from "@/app/http/controllers/org-members.controller";
-import { orgController } from "@/app/http/controllers/org.controller";
-import { requireAuth } from "@/app/http/middlewares/require-auth.middleware";
-import { upload } from "@/app/http/middlewares/upload.middleware";
+import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requireAuth } from "@/core/middleware/require-auth.middleware";
+import { upload } from "@/core/middleware/upload.middleware";
+import { auditLogController } from "@/modules/admin/controllers/audit-log.controller";
+import { orgMembersController } from "@/modules/admin/controllers/org-members.controller";
+import { orgController } from "@/modules/admin/controllers/org.controller";
 
 export const orgRoutes = Router();
 
@@ -28,57 +28,56 @@ orgRoutes.post(
 );
 
 orgRoutes.post(
-  "\/members\/:id\/ban",
+  "/members/:id/ban",
   requireAuth,
-  requirePermission("member:ban", extractContext),
   requirePermission("member:ban", extractContext),
   orgMembersController.banMember,
 );
 
 orgRoutes.post(
-  "\/members\/:id\/unban",
+  "/members/:id/unban",
   requireAuth,
   requirePermission("member:unban", extractContext),
   orgMembersController.unbanMember,
 );
 
 orgRoutes.post(
-  "\/members\/:id\/revoke-sessions",
+  "/members/:id/revoke-sessions",
   requireAuth,
   requirePermission("member:update", extractContext),
   orgMembersController.revokeSessions,
 );
 
 orgRoutes.post(
-  "\/members\/:id\/impersonate",
+  "/members/:id/impersonate",
   requireAuth,
   requirePermission("member:update", extractContext),
   orgMembersController.impersonateUser,
 );
 
 orgRoutes.get(
-  "\/members\/:id\/sessions",
+  "/members/:id/sessions",
   requireAuth,
   requirePermission("member:read", extractContext),
   orgMembersController.getSessions,
 );
 
 orgRoutes.delete(
-  "\/members\/:id\/sessions\/:sessionId",
+  "/members/:id/sessions/:sessionId",
   requireAuth,
   requirePermission("member:update", extractContext),
   orgMembersController.revokeSession,
 );
 
 orgRoutes.put(
-  "\/members\/:id\/password",
+  "/members/:id/password",
   requireAuth,
   requirePermission("member:change-password", extractContext),
   orgMembersController.setPassword,
 );
 
 orgRoutes.put(
-  "\/members\/:id\/photo",
+  "/members/:id/photo",
   requireAuth,
   requirePermission("member:update", extractContext),
   upload.single("photo"),
@@ -86,15 +85,14 @@ orgRoutes.put(
 );
 
 orgRoutes.put(
-  "\/members\/:id",
+  "/members/:id",
   requireAuth,
-  requirePermission("member:update", extractContext),
   requirePermission("member:update", extractContext),
   orgMembersController.updateProfile,
 );
 
 orgRoutes.post(
-  "\/members\/invite-bulk",
+  "/members/invite-bulk",
   requireAuth,
   requirePermission("member:invite", extractContext),
   upload.single("file"),
@@ -102,36 +100,35 @@ orgRoutes.post(
 );
 
 orgRoutes.post(
-  "\/members\/invite",
+  "/members/invite",
   requireAuth,
   requirePermission("member:invite", extractContext),
   orgMembersController.inviteMember,
 );
 
 orgRoutes.get(
-  "\/members",
+  "/members",
   requireAuth,
-  requirePermission("member:read", extractContext),
   requirePermission("member:read", extractContext),
   orgMembersController.getMembers,
 );
 
 orgRoutes.get(
-  "\/invitations",
+  "/invitations",
   requireAuth,
   requirePermission("invitation:read", extractContext),
   orgMembersController.getPendingInvitations,
 );
 
 orgRoutes.post(
-  "\/invitations\/:id\/revoke",
+  "/invitations/:id/revoke",
   requireAuth,
   requirePermission("invitation:cancel", extractContext),
   orgMembersController.revokeInvitation,
 );
 
 orgRoutes.post(
-  "\/invitations\/:id\/resend",
+  "/invitations/:id/resend",
   requireAuth,
   requirePermission("invitation:create", extractContext),
   orgMembersController.resendInvitation,
@@ -143,14 +140,14 @@ orgRoutes.get(
 );
 
 orgRoutes.get(
-  "\/audit-logs",
+  "/audit-logs",
   requireAuth,
   requirePermission("audit-log:read", extractContext),
   auditLogController.getOrgLogs,
 );
 
 orgRoutes.post(
-  "\/audit-logs\/export",
+  "/audit-logs/export",
   requireAuth,
   requirePermission("audit-log:export", extractContext),
   auditLogController.exportOrgLogs,

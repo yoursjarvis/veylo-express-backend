@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { epicService } from "../../src/app/services/epic.service";
 
 const { epicRepositoryMock } = vi.hoisted(() => ({
@@ -14,7 +15,7 @@ const { epicRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/epic.repository", () => ({
+vi.mock("@/modules/pm/repositories/epic.repository", () => ({
   epicRepository: epicRepositoryMock,
 }));
 

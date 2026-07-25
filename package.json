@@ -11,6 +11,7 @@
     "setup:local": "npm run infra:up && npx prisma generate && npx prisma migrate dev",
     "format": "prettier . --write --ignore-unknown",
     "db:deploy": "npx prisma migrate deploy && npx prisma generate",
+    "db:clear": "tsx src/scripts/db-clear.ts",
     "dev": "tsx watch src/index.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

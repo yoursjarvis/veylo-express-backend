@@ -149,8 +149,8 @@ async function resolveContext(
     (resObj?.organizationId as string) ||
     (argsData?.organizationId as string) ||
     fallbackOrgId;
-  let workspaceId =
-    (resObj?.workspaceId as string) || (argsData?.workspaceId as string);
+  let workspaceId: string | null =
+    (resObj?.workspaceId as string | null) || (argsData?.workspaceId as string | null) || null;
 
   // Traverse Project relation
   const projectId =
@@ -268,7 +268,7 @@ async function resolveContext(
     return null;
   }
 
-  return { workspaceId, organizationId };
+  return { workspaceId: workspaceId ?? undefined, organizationId };
 }
 
 /**

@@ -51,8 +51,9 @@ vi.mock("../src/lib/auth/auth", async () => {
 });
 
 import { rbacController } from "../src/app/http/controllers/rbac.controller";
-import { prismaMock } from "./helpers/db";
+
 import { setMockUser } from "./helpers/auth";
+import { prismaMock } from "./helpers/db";
 import { createUser } from "./helpers/factories";
 
 function createRes() {

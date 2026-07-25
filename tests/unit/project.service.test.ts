@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { projectService } from "../../src/app/services/project.service";
 import { prismaMock } from "../../tests/helpers/db";
 
@@ -74,11 +75,11 @@ const { cryptoMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/project.repository", () => ({
+vi.mock("@/modules/pm/repositories/project.repository", () => ({
   projectRepository: projectRepositoryMock,
 }));
 
-vi.mock("@/app/services/notification.service", () => ({
+vi.mock("@/modules/core/services/notification.service", () => ({
   notificationService: notificationServiceMock,
 }));
 
@@ -86,7 +87,7 @@ vi.mock("@/core/media", () => ({
   mediaService: mediaServiceMock,
 }));
 
-vi.mock("@/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: rbacServiceMock,
 }));
 

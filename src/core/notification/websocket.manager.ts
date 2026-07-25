@@ -91,7 +91,7 @@ export class WebSocketManager {
             return;
           }
 
-          const { rbacService } = await import("@/app/services/rbac.service");
+          const { rbacService } = await import("@/modules/admin/services/rbac.service");
           const hasPermission = await rbacService.authorize(
             userId,
             "project-doc:view",

@@ -17,6 +17,7 @@ vi.mock("../src/lib/auth/auth", () => ({
 }));
 
 import { kpiController } from "../src/app/http/controllers/kpi.controller";
+
 import { prismaMock } from "./helpers/db";
 
 function createRes() {

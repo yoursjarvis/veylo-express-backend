@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { objectiveService } from "../../src/app/services/objective.service";
 
 const { objectiveRepositoryMock } = vi.hoisted(() => ({
@@ -14,7 +15,7 @@ const { objectiveRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/objective.repository", () => ({
+vi.mock("@/modules/pm/repositories/objective.repository", () => ({
   objectiveRepository: objectiveRepositoryMock,
 }));
 

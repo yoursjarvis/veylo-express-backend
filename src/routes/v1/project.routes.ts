@@ -1,9 +1,10 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
 import { Router, Request } from "express";
 
-import { projectController } from "@/app/http/controllers/project.controller";
-import { requireAuth } from "@/app/http/middlewares/require-auth.middleware";
-import { upload } from "@/app/http/middlewares/upload.middleware";
+import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requireAuth } from "@/core/middleware/require-auth.middleware";
+import { upload } from "@/core/middleware/upload.middleware";
+import { workspaceController } from "@/modules/admin/controllers/workspace.controller";
+import { projectController } from "@/modules/pm/controllers/project.controller";
 
 export const projectRoutes = Router();
 
@@ -35,7 +36,6 @@ projectRoutes.get(
   projectController.getOrgProjects,
 );
 
-import { workspaceController } from "@/app/http/controllers/workspace.controller";
 projectRoutes.get(
   "/organizations/:organizationId/workspaces",
   requireAuth,
@@ -55,32 +55,31 @@ projectRoutes.post(
 );
 
 projectRoutes.get(
-  "\/projects\/:id",
+  "/projects/:id",
   requireAuth,
-  requirePermission("project:read", extractContext),
   requirePermission("project:read", extractContext),
   projectController.getProject,
 );
 projectRoutes.patch(
-  "\/projects\/:id",
+  "/projects/:id",
   requireAuth,
   requirePermission("project:update", extractContext),
   projectController.updateProject,
 );
 projectRoutes.delete(
-  "\/projects\/:id",
+  "/projects/:id",
   requireAuth,
   requirePermission("project:delete", extractContext),
   projectController.deleteProject,
 );
 projectRoutes.post(
-  "\/projects\/:id\/restore",
+  "/projects/:id/restore",
   requireAuth,
   requirePermission("project:restore", extractContext),
   projectController.restoreProject,
 );
 projectRoutes.delete(
-  "\/projects\/:id\/force",
+  "/projects/:id/force",
   requireAuth,
   requirePermission("project:force-delete", extractContext),
   projectController.forceDeleteProject,
@@ -105,7 +104,7 @@ projectRoutes.delete(
 
 // Project Vault
 projectRoutes.get(
-  "\/projects\/:id\/vault",
+  "/projects/:id/vault",
   requireAuth,
   requirePermission("project-vault:read", extractContext),
   projectController.getProjectVault,

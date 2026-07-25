@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { taskExtrasService } from "../../src/app/services/task-extras.service";
 
 const { taskExtrasRepositoryMock } = vi.hoisted(() => ({
@@ -58,19 +59,19 @@ const { rbacServiceMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/task-extras.repository", () => ({
+vi.mock("@/modules/pm/repositories/task-extras.repository", () => ({
   taskExtrasRepository: taskExtrasRepositoryMock,
 }));
 
-vi.mock("@/app/repositories/task.repository", () => ({
+vi.mock("@/modules/pm/repositories/task.repository", () => ({
   taskRepository: taskRepositoryMock,
 }));
 
-vi.mock("@/app/services/notification.service", () => ({
+vi.mock("@/modules/core/services/notification.service", () => ({
   notificationService: notificationServiceMock,
 }));
 
-vi.mock("@/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: rbacServiceMock,
 }));
 

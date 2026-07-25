@@ -1,22 +1,10 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { authController } from "@/app/http/controllers/auth.controller";
-import { rateLimit } from "@/app/http/middlewares/rate-limit.middleware";
-import { requireAuth } from "@/app/http/middlewares/require-auth.middleware";
+import { rateLimit } from "@/core/middleware/rate-limit.middleware";
+import { requireAuth } from "@/core/middleware/require-auth.middleware";
+import { authController } from "@/modules/auth/controllers/auth.controller";
 
 export const authRoutes = Router();
-
-const extractContext = (req: Request) => ({
-  workspaceId: req.params.workspaceId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-  organizationId: req.params.organizationId,
-});
 
 authRoutes.post(
   "/signup",

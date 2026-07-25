@@ -1,5 +1,6 @@
 import request from "supertest";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import app from "@/app";
 
 vi.mock("../../src/lib/auth/auth", async () => {

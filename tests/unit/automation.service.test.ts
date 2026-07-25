@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { automationService } from "@/app/services/automation.service";
-import { taskService } from "@/app/services/task.service";
+
+import { automationService } from "@/modules/pm/services/automation.service";
+import { taskService } from "@/modules/pm/services/task.service";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 // Mock taskService functions
-vi.mock("@/app/services/task.service", () => ({
+vi.mock("@/modules/pm/services/task.service", () => ({
   taskService: {
     updateTask: vi.fn(),
   },

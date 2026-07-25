@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { workflowRepository } from "@/app/repositories/workflow.repository";
+
+import { workflowRepository } from "@/modules/pm/repositories/workflow.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("WorkflowRepository", () => {

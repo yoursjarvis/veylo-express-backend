@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { mediaRepository } from "@/app/repositories/media.repository";
+
+import { mediaRepository } from "@/modules/core/repositories/media.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("MediaRepository", () => {

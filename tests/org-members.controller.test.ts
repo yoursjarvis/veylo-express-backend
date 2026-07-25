@@ -81,7 +81,7 @@ vi.mock("xlsx", () => ({
   },
 }));
 
-import { rbacService } from "@/app/services/rbac.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 
 import { orgMembersController } from "../src/app/http/controllers/org-members.controller";
 

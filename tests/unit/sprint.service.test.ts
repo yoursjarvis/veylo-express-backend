@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { sprintService } from "../../src/app/services/sprint.service";
 
 const { sprintRepositoryMock } = vi.hoisted(() => ({
@@ -19,7 +20,7 @@ const { sprintRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/sprint.repository", () => ({
+vi.mock("@/modules/pm/repositories/sprint.repository", () => ({
   sprintRepository: sprintRepositoryMock,
 }));
 

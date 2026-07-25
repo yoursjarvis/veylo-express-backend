@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { workflowService } from "@/app/services/workflow.service";
-import { workflowRepository } from "@/app/repositories/workflow.repository";
+
+import { workflowRepository } from "@/modules/pm/repositories/workflow.repository";
+import { workflowService } from "@/modules/pm/services/workflow.service";
 
 // Mock workflowRepository
-vi.mock("@/app/repositories/workflow.repository", () => ({
+vi.mock("@/modules/pm/repositories/workflow.repository", () => ({
   workflowRepository: {
     getTransitionsByProject: vi.fn(),
     findTransition: vi.fn(),

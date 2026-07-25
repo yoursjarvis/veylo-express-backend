@@ -1,5 +1,9 @@
 import { Router } from "express";
 
+import { adminRouter } from "@/modules/admin/admin.router";
+import { hiringRouter } from "@/modules/hiring/hiring.router";
+import { hrmsRouter } from "@/modules/hrms/hrms.router";
+import { pmRouter } from "@/modules/pm/pm.router";
 import { authRoutes } from "@/routes/v1/auth.routes";
 import { docRoutes } from "@/routes/v1/doc.routes";
 import { mediaRoutes } from "@/routes/v1/media.routes";
@@ -15,6 +19,10 @@ import { workspaceRoutes } from "@/routes/v1/workspace.routes";
 export const apiV1Routes = Router();
 
 apiV1Routes.use("/auth", authRoutes);
+apiV1Routes.use("/admin", adminRouter);
+apiV1Routes.use("/pm", pmRouter);
+apiV1Routes.use("/hrms", hrmsRouter);
+apiV1Routes.use("/hiring", hiringRouter);
 apiV1Routes.use("/media", mediaRoutes);
 apiV1Routes.use("/org", orgRoutes);
 apiV1Routes.use("/workspaces", workspaceRoutes);

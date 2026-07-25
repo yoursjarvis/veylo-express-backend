@@ -1,7 +1,8 @@
-import { requirePermission } from "@/app/http/middlewares/rbac.middleware";
 import { Router, Request } from "express";
-import { docController } from "@/app/http/controllers/doc.controller";
-import { requireAuth } from "@/app/http/middlewares/require-auth.middleware";
+
+import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requireAuth } from "@/core/middleware/require-auth.middleware";
+import { docController } from "@/modules/pm/controllers/doc.controller";
 
 export const docRoutes = Router();
 
@@ -18,16 +19,14 @@ const extractContext = (req: Request) => ({
 
 // Project docs list, search, recent, favorites
 docRoutes.post(
-  "\/projects\/:projectId\/docs",
+  "/projects/:projectId/docs",
   requireAuth,
-  requirePermission("project-doc:create", extractContext),
   requirePermission("project-doc:create", extractContext),
   docController.createDoc,
 );
 docRoutes.get(
-  "\/projects\/:projectId\/docs",
+  "/projects/:projectId/docs",
   requireAuth,
-  requirePermission("project-doc:view", extractContext),
   requirePermission("project-doc:view", extractContext),
   docController.getProjectDocs,
 );
@@ -49,30 +48,26 @@ docRoutes.get(
 
 // Single doc operations
 docRoutes.get(
-  "\/docs\/:id",
+  "/docs/:id",
   requireAuth,
-  requirePermission("project-doc:view", extractContext),
   requirePermission("project-doc:view", extractContext),
   docController.getDoc,
 );
 docRoutes.patch(
-  "\/docs\/:id",
+  "/docs/:id",
   requireAuth,
-  requirePermission("project-doc:edit", extractContext),
   requirePermission("project-doc:edit", extractContext),
   docController.updateDoc,
 );
 docRoutes.delete(
-  "\/docs\/:id",
+  "/docs/:id",
   requireAuth,
-  requirePermission("project-doc:delete", extractContext),
   requirePermission("project-doc:delete", extractContext),
   docController.deleteDoc,
 );
 docRoutes.post(
-  "\/docs\/:id\/restore",
+  "/docs/:id/restore",
   requireAuth,
-  requirePermission("project-doc:restore", extractContext),
   requirePermission("project-doc:restore", extractContext),
   docController.restoreDoc,
 );

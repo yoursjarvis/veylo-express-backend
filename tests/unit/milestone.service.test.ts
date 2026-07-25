@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { milestoneService } from "../../src/app/services/milestone.service";
 
 const { milestoneRepositoryMock } = vi.hoisted(() => ({
@@ -13,7 +14,7 @@ const { milestoneRepositoryMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/repositories/milestone.repository", () => ({
+vi.mock("@/modules/pm/repositories/milestone.repository", () => ({
   milestoneRepository: milestoneRepositoryMock,
 }));
 

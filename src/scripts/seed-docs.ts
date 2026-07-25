@@ -1,6 +1,6 @@
 import "dotenv/config";
 import prisma from "../lib/prisma";
-import { DEFAULT_ROLES } from "../app/repositories/rbac.repository";
+import { DEFAULT_ROLES } from "../modules/admin/repositories/rbac.repository";
 
 const WELCOME_CONTENT = {
   type: "doc",

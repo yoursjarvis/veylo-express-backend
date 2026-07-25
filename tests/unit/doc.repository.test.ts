@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { docRepository } from "@/app/repositories/doc.repository";
+
+import { docRepository } from "@/modules/pm/repositories/doc.repository";
+
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("DocRepository", () => {

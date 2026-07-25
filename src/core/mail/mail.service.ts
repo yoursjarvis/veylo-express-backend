@@ -1,4 +1,3 @@
-import { mailQueue } from "@/app/queues/mail.queue";
 import type { MailDriver } from "@/core/mail/contracts/mail-driver";
 import type {
   MailAddress,
@@ -6,6 +5,7 @@ import type {
   MailMessage,
   MailSendResult,
 } from "@/core/mail/mail.types";
+import { mailQueue } from "@/core/queues/mail.queue";
 import { logger } from "@/lib/logger";
 import {
   renderEmail,

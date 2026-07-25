@@ -12,7 +12,7 @@ vi.mock("@/utils/config", () => ({
   config: configMock,
 }));
 
-vi.mock("@/app/queues/mail.queue", () => ({
+vi.mock("@/core/queues/mail.queue", () => ({
   mailQueue: {
     add: mailQueueAddMock,
   },
