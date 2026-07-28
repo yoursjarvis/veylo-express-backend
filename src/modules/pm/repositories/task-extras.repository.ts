@@ -2,7 +2,7 @@ import prisma from "@/lib/prisma";
 
 export const taskExtrasRepository = {
   async findTaskById(id: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id },
     });
   },
@@ -49,7 +49,7 @@ export const taskExtrasRepository = {
   },
 
   async countTasksWithStatus(statusId: string) {
-    return prisma.task.count({
+    return prisma.pMTask.count({
       where: { statusId, deletedAt: null },
     });
   },
@@ -89,7 +89,7 @@ export const taskExtrasRepository = {
     creatorId: string;
     assigneeId?: string | null;
   }) {
-    return prisma.task.create({
+    return prisma.pMTask.create({
       data: {
         taskKey: data.taskKey,
         title: data.title,
@@ -105,21 +105,21 @@ export const taskExtrasRepository = {
   },
 
   async findSubtaskById(id: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id },
       include: { parentTask: true, status: true },
     });
   },
 
   async updateSubtask(id: string, data: Record<string, unknown>) {
-    return prisma.task.update({
+    return prisma.pMTask.update({
       where: { id },
       data,
     });
   },
 
   async deleteSubtask(id: string) {
-    return prisma.task.delete({
+    return prisma.pMTask.delete({
       where: { id },
     });
   },
@@ -148,9 +148,6 @@ export const taskExtrasRepository = {
   }) {
     return prisma.comment.create({
       data,
-      include: {
-        user: { select: { id: true, name: true, image: true } },
-      },
     });
   },
 
@@ -190,23 +187,18 @@ export const taskExtrasRepository = {
     return prisma.comment.update({
       where: { id },
       data: { content, isEdited: true },
-      include: {
-        user: { select: { id: true, name: true, image: true, email: true } },
-      },
     });
   },
 
-  // --- ORG / WORKSPACE MEMBERSHIP FOR COMMENT DELETE AUTH ---
+  // --- ORG MEMBERSHIP FOR COMMENT DELETE AUTH ---
   async findOrgMember(organizationId: string, userId: string) {
     return prisma.member.findFirst({
       where: { organizationId, userId },
     });
   },
 
-  async findWorkspaceMember(workspaceId: string, userId: string) {
-    return prisma.workspaceMember.findFirst({
-      where: { workspaceId, userId },
-    });
+  async findWorkspaceMember(organizationId: string, userId: string) {
+    return this.findOrgMember(organizationId, userId);
   },
 
   // --- CUSTOM FIELDS ---
@@ -275,9 +267,6 @@ export const taskExtrasRepository = {
   async findCommentReactions(commentId: string, emoji: string) {
     return prisma.commentReaction.findMany({
       where: { commentId, emoji },
-      include: {
-        user: { select: { id: true, name: true, image: true } },
-      },
       orderBy: { createdAt: "asc" },
     });
   },

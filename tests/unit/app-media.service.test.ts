@@ -20,9 +20,7 @@ vi.mock("@/modules/core/repositories/media.repository", () => ({
   mediaRepository: {
     updateUserAvatar: vi.fn(),
     findOrgMember: vi.fn(),
-    findWorkspaceMember: vi.fn(),
     findProjectById: vi.fn(),
-    updateWorkspaceIcon: vi.fn(),
     updateProjectIcon: vi.fn(),
   },
 }));
@@ -108,38 +106,10 @@ describe("App MediaService", () => {
     );
   });
 
-  it("should upload workspace icon if authorized", async () => {
-    vi.mocked(coreMediaService.addMedia).mockResolvedValueOnce({
-      id: "media-1",
-    } as unknown);
-    vi.mocked(coreMediaService.getUrl).mockResolvedValueOnce(
-      "https://cdn.com/icon.png",
-    );
-
-    const result = await mediaService.uploadWorkspaceIcon(
-      "ws-1",
-      "user-1",
-      "org-1",
-      mockFile,
-    );
-    expect(result.media_id).toBe("media-1");
-    expect(mediaRepository.updateWorkspaceIcon).toHaveBeenCalled();
-  });
-
-  it("should throw ForbiddenException if uploading workspace icon is unauthorized", async () => {
-    vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
-
-    await expect(
-      mediaService.uploadWorkspaceIcon("ws-1", "user-1", "org-1", mockFile),
-    ).rejects.toThrow(
-      "You do not have permission to upload icons for this workspace",
-    );
-  });
-
   it("should upload project icon if authorized", async () => {
     vi.mocked(mediaRepository.findProjectById).mockResolvedValueOnce({
       id: "proj-1",
-      workspaceId: "ws-1",
+      organizationId: "org-1",
     } as unknown);
     vi.mocked(coreMediaService.addMedia).mockResolvedValueOnce({
       id: "media-1",
@@ -163,13 +133,13 @@ describe("App MediaService", () => {
 
     await expect(
       mediaService.uploadProjectIcon("proj-1", "user-1", "org-1", mockFile),
-    ).rejects.toThrow("Project not found");
+    ).rejects.toThrow("PMProject not found");
   });
 
   it("should throw ForbiddenException if project icon upload is unauthorized", async () => {
     vi.mocked(mediaRepository.findProjectById).mockResolvedValueOnce({
       id: "proj-1",
-      workspaceId: "ws-1",
+      organizationId: "org-1",
     } as unknown);
     vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
 

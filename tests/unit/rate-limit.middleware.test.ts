@@ -23,7 +23,7 @@ vi.mock("rate-limiter-flexible", async () => {
   };
 });
 
-import { rateLimit } from "../../src/app/http/middlewares/rate-limit.middleware";
+import { rateLimit } from "@/core/middleware/rate-limit.middleware";
 
 describe("rate-limit middleware", () => {
   beforeEach(() => {

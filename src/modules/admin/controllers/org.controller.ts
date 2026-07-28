@@ -30,4 +30,24 @@ export const orgController = {
       data: result,
     });
   }),
+
+  deleteOrganization: asyncHandler(async (req: Request, res: Response) => {
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const orgId = req.params.orgId as string;
+
+    const deleted = await orgService.deleteOrganization(orgId, session.user.id);
+
+    return res.status(200).json({
+      message:
+        "Organization has been soft-deleted. All associated PM data will be removed asynchronously.",
+      data: { id: deleted.id, deletedAt: deleted.deletedAt },
+    });
+  }),
 };

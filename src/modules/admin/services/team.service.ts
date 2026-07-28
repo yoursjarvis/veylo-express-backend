@@ -23,7 +23,7 @@ export class TeamService {
       include: {
         members: {
           include: {
-            user: true,
+            
           },
         },
       },

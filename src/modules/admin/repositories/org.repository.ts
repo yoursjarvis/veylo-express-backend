@@ -40,14 +40,12 @@ export const orgRepository = {
     });
   },
 
-  createOrganizationWithOwnerAndWorkspace(data: {
+  createOrganizationWithOwner(data: {
     name: string;
     slug: string;
-    workspaceName?: string;
     userId: string;
     sessionId: string;
   }) {
-    const wsName = data.workspaceName || "Default";
     return prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: {
@@ -84,23 +82,35 @@ export const orgRepository = {
         });
       }
 
-      const workspace = await tx.workspace.create({
-        data: {
-          name: wsName,
-          slug: wsName
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/(^-|-$)+/g, ""),
-          organizationId: org.id,
-        },
-      });
-
       await tx.session.update({
         where: { id: data.sessionId },
         data: { activeOrganizationId: org.id },
       });
 
-      return { org, workspace };
+      return { org };
+    });
+  },
+
+  createOrganizationWithOwnerAndWorkspace(data: {
+    name: string;
+    slug: string;
+    workspaceName?: string;
+    userId: string;
+    sessionId: string;
+  }) {
+    return this.createOrganizationWithOwner(data);
+  },
+
+  findOrgById(id: string) {
+    return prisma.organization.findUnique({
+      where: { id },
+    });
+  },
+
+  softDeleteOrganization(orgId: string) {
+    return prisma.organization.update({
+      where: { id: orgId },
+      data: { deletedAt: new Date() },
     });
   },
 };

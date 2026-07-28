@@ -43,7 +43,6 @@ describe("Search API Endpoint Integration Tests (/api/v1/search)", () => {
 
   it("returns search results successfully", async () => {
     prismaMock.$queryRaw
-      .mockResolvedValueOnce([{ id: "w-1" }])
       .mockResolvedValueOnce([{ id: "p-1" }])
       .mockResolvedValueOnce([{ id: "t-1" }]);
 
@@ -53,7 +52,6 @@ describe("Search API Endpoint Integration Tests (/api/v1/search)", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.workspaces).toHaveLength(1);
     expect(res.body.data.projects).toHaveLength(1);
     expect(res.body.data.tasks).toHaveLength(1);
   });

@@ -11,5 +11,5 @@ export const setupOrgSchema = z.object({
       /^[a-z0-9-]+$/,
       "Slug can only contain lowercase letters, numbers, and hyphens",
     ),
-  workspaceName: z.string().min(2).optional().default("Default"),
+  workspaceName: z.string().min(2).optional(),
 });

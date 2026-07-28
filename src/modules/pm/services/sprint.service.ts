@@ -116,7 +116,7 @@ export const sprintService = {
             organizationId: existingSprint.organizationId,
             action: "sprint_changed",
             oldValue: existingSprint.name,
-            newValue: destSprintId ? "Next Sprint" : "Backlog",
+            newValue: destSprintId ? "Next PMSprint" : "Backlog",
           }));
 
           await sprintRepository.createTaskActivities(logPayloads);
@@ -136,7 +136,7 @@ export const sprintService = {
   async restoreSprint(sprintId: string) {
     const sprint = await sprintRepository.findByIdWithTrashed(sprintId);
     if (!sprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
     return sprintRepository.restore(sprintId);
   },
@@ -144,7 +144,7 @@ export const sprintService = {
   async forceDeleteSprint(sprintId: string) {
     const sprint = await sprintRepository.findByIdWithTrashed(sprintId);
     if (!sprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
     return sprintRepository.forceDelete(sprintId);
   },

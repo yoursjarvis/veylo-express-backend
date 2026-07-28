@@ -6,7 +6,6 @@ export const checklistTemplateCreateSchema = z.object({
   items: z
     .array(z.string().min(1, "Item cannot be empty"))
     .min(1, "Must have at least one item"),
-  workspaceId: z.string().uuid("Invalid workspace ID"),
   organizationId: z.string().uuid("Invalid organization ID"),
 });
 

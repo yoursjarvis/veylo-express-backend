@@ -16,18 +16,6 @@ export function createUser(overrides?: unknown) {
   };
 }
 
-export function createWorkspace(overrides?: unknown) {
-  const rand = Math.random().toString(36).substring(2, 7);
-  return {
-    id: `ws-${rand}`,
-    name: "Acme Web Workspace",
-    slug: `acme-web-${rand}`,
-    organizationId: "org-123",
-    createdAt: new Date(),
-    ...overrides,
-  };
-}
-
 export function createOrganization(overrides?: unknown) {
   const rand = Math.random().toString(36).substring(2, 7);
   return {
@@ -49,7 +37,6 @@ export function createProject(overrides?: unknown) {
     icon: "Folder",
     template: "software-scrum",
     teamMode: "software",
-    workspaceId: "ws-123",
     organizationId: "org-123",
     createdAt: new Date(),
     deletedAt: null,

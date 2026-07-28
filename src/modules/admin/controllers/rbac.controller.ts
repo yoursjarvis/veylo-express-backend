@@ -15,29 +15,18 @@ import { rbacService } from "@/modules/admin/services/rbac.service";
 async function resolveScopeContext(
   scopeType: string,
   scopeId: string,
-): Promise<{ workspaceId: string; organizationId: string }> {
-  if (scopeType === "WORKSPACE") {
-    const ws = await prisma.workspace.findUnique({
+): Promise<{ organizationId: string }> {
+  if (scopeType === "PROJECT") {
+    const proj = await prisma.pMProject.findUnique({
       where: { id: scopeId },
       select: { organizationId: true },
     });
-    return { workspaceId: scopeId, organizationId: ws?.organizationId || "" };
-  } else if (scopeType === "PROJECT") {
-    const proj = await prisma.project.findUnique({
-      where: { id: scopeId },
-      select: { workspaceId: true, organizationId: true },
-    });
     return {
-      workspaceId: proj?.workspaceId || "",
       organizationId: proj?.organizationId || "",
     };
   } else {
     // scopeType === "ORGANIZATION"
-    const firstWorkspace = await prisma.workspace.findFirst({
-      where: { organizationId: scopeId },
-      select: { id: true },
-    });
-    return { workspaceId: firstWorkspace?.id || "", organizationId: scopeId };
+    return { organizationId: scopeId };
   }
 }
 
@@ -58,11 +47,10 @@ export const rbacController = {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    const { organizationId, workspaceId, projectId, taskId } = req.query;
+    const { organizationId, projectId, taskId } = req.query;
 
     const context: Record<string, string> = {};
     if (organizationId) context.organizationId = organizationId as string;
-    if (workspaceId) context.workspaceId = workspaceId as string;
     if (projectId) context.projectId = projectId as string;
     if (taskId) context.taskId = taskId as string;
 
@@ -134,15 +122,14 @@ export const rbacController = {
 
     const role = await rbacService.createRole(validatedData, session.user.id);
 
-    // Organization-level action: find first workspace to satisfy required workspaceId in AuditLog
-    const { workspaceId, organizationId } = await resolveScopeContext(
+    // Organization-level action: find first workspace to satisfy required organizationId in AuditLog
+    const { organizationId } = await resolveScopeContext(
       "ORGANIZATION",
       validatedData.organizationId,
     );
 
-    if (role && workspaceId) {
+    if (role && organizationId) {
       await auditLogService.log({
-        workspaceId,
         organizationId,
         userId: session.user.id,
         action: "CREATE_ROLE",
@@ -192,16 +179,15 @@ export const rbacController = {
       session.user.id,
     );
 
-    // Organization-level action: find first workspace to satisfy required workspaceId in AuditLog
-    const { workspaceId } = await resolveScopeContext(
+    // Organization-level action: find first workspace to satisfy required organizationId in AuditLog
+    const { organizationId } = await resolveScopeContext(
       "ORGANIZATION",
       validatedData.organizationId,
     );
 
-    if (workspaceId) {
+    if (organizationId) {
       await auditLogService.log({
-        workspaceId,
-        organizationId: validatedData.organizationId,
+        organizationId,
         userId: session.user.id,
         action: "UPDATE_ROLE_HIERARCHY",
         entityType: "ROLE_HIERARCHY",
@@ -255,14 +241,13 @@ export const rbacController = {
     );
 
     if (roleRecord.organizationId) {
-      const { workspaceId, organizationId } = await resolveScopeContext(
+      const { organizationId } = await resolveScopeContext(
         "ORGANIZATION",
         roleRecord.organizationId,
       );
 
-      if (role && workspaceId) {
+      if (role && organizationId) {
         await auditLogService.log({
-          workspaceId,
           organizationId,
           userId: session.user.id,
           action: "UPDATE_ROLE",
@@ -314,14 +299,13 @@ export const rbacController = {
     await rbacService.deleteRole(roleId as string);
 
     if (roleRecord.organizationId) {
-      const { workspaceId, organizationId } = await resolveScopeContext(
+      const { organizationId } = await resolveScopeContext(
         "ORGANIZATION",
         roleRecord.organizationId,
       );
 
-      if (workspaceId) {
+      if (organizationId) {
         await auditLogService.log({
-          workspaceId,
           organizationId,
           userId: session.user.id,
           action: "DELETE_ROLE",
@@ -351,8 +335,6 @@ export const rbacController = {
     const context: Record<string, string> = {};
     if (validatedData.scopeType === "ORGANIZATION") {
       context.organizationId = validatedData.scopeId;
-    } else if (validatedData.scopeType === "WORKSPACE") {
-      context.workspaceId = validatedData.scopeId;
     } else if (validatedData.scopeType === "PROJECT") {
       context.projectId = validatedData.scopeId;
     }
@@ -370,7 +352,7 @@ export const rbacController = {
 
     const assignment = await rbacService.assignRole(validatedData);
 
-    const { workspaceId, organizationId } = await resolveScopeContext(
+    const { organizationId } = await resolveScopeContext(
       validatedData.scopeType,
       validatedData.scopeId,
     );
@@ -386,9 +368,8 @@ export const rbacController = {
     });
     const roleNames = roles.map((r) => r.name).join(", ");
 
-    if (workspaceId && targetUser) {
+    if (organizationId && targetUser) {
       await auditLogService.log({
-        workspaceId,
         organizationId,
         userId: session.user.id,
         action: "ASSIGN_ROLE",
@@ -420,8 +401,6 @@ export const rbacController = {
     const context: Record<string, string> = {};
     if (validatedData.scopeType === "ORGANIZATION") {
       context.organizationId = validatedData.scopeId;
-    } else if (validatedData.scopeType === "WORKSPACE") {
-      context.workspaceId = validatedData.scopeId;
     } else if (validatedData.scopeType === "PROJECT") {
       context.projectId = validatedData.scopeId;
     }
@@ -440,7 +419,7 @@ export const rbacController = {
 
     await rbacService.removeRole(validatedData);
 
-    const { workspaceId, organizationId } = await resolveScopeContext(
+    const { organizationId } = await resolveScopeContext(
       validatedData.scopeType,
       validatedData.scopeId,
     );
@@ -456,9 +435,8 @@ export const rbacController = {
     });
     const roleNames = roles.map((r) => r.name).join(", ");
 
-    if (workspaceId && targetUser) {
+    if (organizationId && targetUser) {
       await auditLogService.log({
-        workspaceId,
         organizationId,
         userId: session.user.id,
         action: "REMOVE_ROLE",

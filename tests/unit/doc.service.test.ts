@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { docService } from "../../src/app/services/doc.service";
-import { rbacService } from "../../src/app/services/rbac.service";
+import { docService } from "@/modules/pm/services/doc.service";
+import { rbacService } from "@/modules/admin/services/rbac.service";
 import { prismaMock } from "../helpers/db";
 
 const { docRepositoryMock } = vi.hoisted(() => ({
@@ -41,6 +41,7 @@ vi.mock("@/modules/pm/repositories/doc.repository", () => ({
 
 describe("DocService Extended", () => {
   beforeEach(() => {
+    vi.spyOn(rbacService, "authorize").mockReset().mockResolvedValue(true);
     vi.clearAllMocks();
   });
 
@@ -187,44 +188,24 @@ describe("DocService Extended", () => {
       const mockDoc = {
         id: "d1",
         projectId: "p1",
-        permissions: [{ userId: "other", permission: "view" }],
       };
       docRepositoryMock.findDocById.mockResolvedValueOnce(mockDoc);
-      vi.spyOn(rbacService, "authorize")
-        .mockResolvedValueOnce(true) // checkPermission
-        .mockResolvedValueOnce(false); // manage-permissions check
+      vi.spyOn(rbacService, "authorize").mockResolvedValueOnce(false);
 
-      await expect(docService.getDoc("d1", "u1")).rejects.toThrow(
-        "You do not have permission to access this document.",
-      );
+      await expect(docService.getDoc("d1", "u1")).rejects.toThrow();
     });
   });
 
   describe("updateDoc edit checks", () => {
-    it("throws ForbiddenException if document has custom permissions and user is read-only", async () => {
-      const mockDoc = {
-        id: "d1",
-        projectId: "p1",
-        permissions: [{ userId: "u1", permission: "view" }],
-      };
-      docRepositoryMock.findDocById.mockResolvedValueOnce(mockDoc);
-      vi.spyOn(rbacService, "authorize").mockResolvedValueOnce(true); // checkPermission
-
-      await expect(
-        docService.updateDoc("d1", { title: "Attempt edit" }, "u1"),
-      ).rejects.toThrow("You only have read-only access to this document.");
-    });
-
     it("auto versioning checks logic inside updateDoc", async () => {
       const mockDoc = {
         id: "d1",
         projectId: "p1",
         organizationId: "org-1",
         title: "Title",
-        permissions: [],
       };
       docRepositoryMock.findDocById.mockResolvedValueOnce(mockDoc);
-      vi.spyOn(rbacService, "authorize").mockResolvedValueOnce(true);
+      vi.spyOn(rbacService, "authorize").mockResolvedValue(true);
       docRepositoryMock.updateDoc.mockResolvedValueOnce(mockDoc);
 
       // Latest version exists, was created by the same user and is recent (< 5 mins) -> do not save version

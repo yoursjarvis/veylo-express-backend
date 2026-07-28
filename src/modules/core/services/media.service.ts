@@ -68,47 +68,6 @@ export const mediaService = {
     return { media_id: media.id, url };
   },
 
-  async uploadWorkspaceIcon(
-    workspaceId: string,
-    userId: string,
-    activeOrgId: string,
-    file: {
-      buffer: Buffer;
-      originalname: string;
-      mimetype: string;
-      size: number;
-    },
-  ) {
-    const { rbacService } = await import("@/modules/admin/services/rbac.service");
-    const isAllowed = await rbacService.authorize(userId, "workspace:update", {
-      organizationId: activeOrgId,
-      workspaceId,
-    });
-
-    if (!isAllowed) {
-      throw new ForbiddenException(
-        "You do not have permission to upload icons for this workspace",
-      );
-    }
-
-    const media = await coreMediaService.addMedia(
-      "Workspace",
-      workspaceId,
-      file,
-      "icons",
-      true, // Replace existing icon
-    );
-
-    const url = await coreMediaService.getUrl(media.id);
-    if (!url) {
-      throw new Error("Failed to generate workspace icon URL");
-    }
-
-    await mediaRepository.updateWorkspaceIcon(workspaceId, url);
-
-    return { media_id: media.id, url };
-  },
-
   async uploadProjectIcon(
     projectId: string,
     userId: string,
@@ -122,13 +81,12 @@ export const mediaService = {
   ) {
     const project = await mediaRepository.findProjectById(projectId);
     if (!project) {
-      throw new NotFoundException("Project not found");
+      throw new NotFoundException("PMProject not found");
     }
 
     const { rbacService } = await import("@/modules/admin/services/rbac.service");
     const isAllowed = await rbacService.authorize(userId, "project:update", {
       organizationId: activeOrgId,
-      workspaceId: project.workspaceId,
       projectId,
     });
 
@@ -139,7 +97,7 @@ export const mediaService = {
     }
 
     const media = await coreMediaService.addMedia(
-      "Project",
+      "PMProject",
       projectId,
       file,
       "icons",

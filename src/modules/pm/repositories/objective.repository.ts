@@ -1,11 +1,11 @@
 import prisma from "@/lib/prisma";
 
 export const objectiveRepository = {
-  findObjectivesByWorkspace(workspaceId: string, withTrashed = false) {
+  findObjectivesByOrg(organizationId: string, withTrashed = false) {
     const queryArgs = {
       where: {
         project: {
-          workspaceId,
+          organizationId,
         },
       },
       include: {
@@ -33,8 +33,12 @@ export const objectiveRepository = {
     return prisma.objective.findMany(queryArgs);
   },
 
+  findObjectivesByWorkspace(organizationId: string, withTrashed = false) {
+    return this.findObjectivesByOrg(organizationId, withTrashed);
+  },
+
   findProjectById(id: string) {
-    return prisma.project.findUnique({
+    return prisma.pMProject.findUnique({
       where: { id },
     });
   },

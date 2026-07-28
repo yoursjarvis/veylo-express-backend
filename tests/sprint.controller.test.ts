@@ -1,35 +1,41 @@
 import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
-const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => ({
-  mockVerifyProjectAccess: vi.fn().mockResolvedValue({
-    userId: "user-123",
-    project: { organizationId: "org-123" },
-  }),
-  prismaMock: {
-    sprint: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
+const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => {
+  const sprintMock = {
+    create: vi.fn(),
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  };
+  const taskMock = {
+    findMany: vi.fn(),
+    updateMany: vi.fn(),
+  };
+  return {
+    mockVerifyProjectAccess: vi.fn().mockResolvedValue({
+      userId: "user-123",
+      project: { organizationId: "org-123" },
+    }),
+    prismaMock: {
+      sprint: sprintMock,
+      pMSprint: sprintMock,
+      task: taskMock,
+      pMTask: taskMock,
+      taskActivity: {
+        createMany: vi.fn(),
+      },
     },
-    task: {
-      findMany: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    taskActivity: {
-      createMany: vi.fn(),
-    },
-  },
-}));
+  };
+});
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
 }));
 
@@ -38,7 +44,7 @@ vi.mock("@/lib/prisma", () => ({
   basePrisma: prismaMock,
 }));
 
-import { sprintController } from "../src/app/http/controllers/sprint.controller";
+import { sprintController } from "../src/modules/pm/controllers/sprint.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -92,7 +98,7 @@ describe("sprintController", () => {
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Sprint created successfully",
+        message: "PMSprint created successfully",
         data: sprint,
       });
     });
@@ -138,7 +144,7 @@ describe("sprintController", () => {
       );
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Sprint details fetched successfully",
+        message: "PMSprint details fetched successfully",
         data: sprint,
       });
     });
@@ -290,7 +296,7 @@ describe("sprintController", () => {
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Sprint deleted successfully",
+        message: "PMSprint deleted successfully",
         data: {},
       });
     });

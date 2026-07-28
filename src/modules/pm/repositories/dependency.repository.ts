@@ -2,7 +2,7 @@ import prisma from "@/lib/prisma";
 
 export const dependencyRepository = {
   async findTaskById(id: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id },
     });
   },
@@ -54,7 +54,7 @@ export const dependencyRepository = {
   },
 
   async createDependency(blockingTaskId: string, blockedTaskId: string) {
-    const task = await prisma.task.findUnique({
+    const task = await prisma.pMTask.findUnique({
       where: { id: blockingTaskId },
       select: { organizationId: true },
     });

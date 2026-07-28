@@ -27,15 +27,15 @@ const { mockRbacService, mockAuditLogService, mockRbacRepository } = vi.hoisted(
   }),
 );
 
-vi.mock("../src/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: mockRbacService,
 }));
 
-vi.mock("../src/app/services/audit-log.service", () => ({
+vi.mock("@/modules/admin/services/audit-log.service", () => ({
   auditLogService: mockAuditLogService,
 }));
 
-vi.mock("../src/app/repositories/rbac.repository", () => ({
+vi.mock("@/modules/admin/repositories/rbac.repository", () => ({
   rbacRepository: mockRbacRepository,
 }));
 
@@ -50,7 +50,7 @@ vi.mock("../src/lib/auth/auth", async () => {
   };
 });
 
-import { rbacController } from "../src/app/http/controllers/rbac.controller";
+import { rbacController } from "../src/modules/admin/controllers/rbac.controller";
 
 import { setMockUser } from "./helpers/auth";
 import { prismaMock } from "./helpers/db";
@@ -90,7 +90,7 @@ describe("rbacController", () => {
   describe("getMyPermissions", () => {
     it("returns context permissions successfully", async () => {
       mockRbacService.getPermissionsForContext.mockResolvedValueOnce(["*"]);
-      const req: unknown = { query: { workspaceId: "ws-1" } };
+      const req: unknown = { query: { organizationId: "org-1" } };
       const res = createRes();
 
       await (rbacController.getMyPermissions as unknown)(req, res);
@@ -98,7 +98,7 @@ describe("rbacController", () => {
       expect(mockRbacService.getPermissionsForContext).toHaveBeenCalledWith(
         "user-123",
         {
-          workspaceId: "ws-1",
+          organizationId: "org-1",
         },
       );
       expect(res.status).toHaveBeenCalledWith(200);
@@ -140,7 +140,6 @@ describe("rbacController", () => {
         id: "r1",
         name: "Designer",
       });
-      prismaMock.workspace.findFirst.mockResolvedValueOnce({ id: "ws-first" });
 
       const req: unknown = {
         body: {
@@ -167,7 +166,7 @@ describe("rbacController", () => {
         expect.objectContaining({
           action: "CREATE_ROLE",
           entityId: "r1",
-          workspaceId: "ws-first",
+          organizationId: "550e8400-e29b-41d4-a716-446655440001",
         }),
       );
       expect(res.status).toHaveBeenCalledWith(201);
@@ -180,7 +179,6 @@ describe("rbacController", () => {
       mockRbacService.updateRoleHierarchy = vi
         .fn()
         .mockResolvedValueOnce(undefined);
-      prismaMock.workspace.findFirst.mockResolvedValueOnce({ id: "ws-first" });
 
       const req: unknown = {
         body: {
@@ -206,7 +204,7 @@ describe("rbacController", () => {
       expect(mockAuditLogService.log).toHaveBeenCalledWith(
         expect.objectContaining({
           action: "UPDATE_ROLE_HIERARCHY",
-          workspaceId: "ws-first",
+          organizationId: "550e8400-e29b-41d4-a716-446655440000",
         }),
       );
       expect(res.status).toHaveBeenCalledWith(200);
@@ -224,7 +222,6 @@ describe("rbacController", () => {
         id: "r1",
         name: "Designer",
       });
-      prismaMock.workspace.findFirst.mockResolvedValueOnce({ id: "ws-first" });
 
       const req: unknown = {
         params: { roleId: "r1" },
@@ -255,7 +252,6 @@ describe("rbacController", () => {
         organizationId: "550e8400-e29b-41d4-a716-446655440001",
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
-      prismaMock.workspace.findFirst.mockResolvedValueOnce({ id: "ws-first" });
 
       const req: unknown = { params: { roleId: "r1" } };
       const res = createRes();
@@ -271,7 +267,6 @@ describe("rbacController", () => {
     it("assigns roles and records audit log", async () => {
       mockRbacService.authorize.mockResolvedValueOnce(true);
       mockRbacService.assignRole.mockResolvedValueOnce({ id: "assign-1" });
-      prismaMock.workspace.findFirst.mockResolvedValueOnce({ id: "ws-first" });
       prismaMock.user.findUnique.mockResolvedValueOnce({ name: "Alice" });
       prismaMock.role.findMany.mockResolvedValueOnce([{ name: "Admin" }]);
 
@@ -300,7 +295,6 @@ describe("rbacController", () => {
   describe("removeRoleAssignment", () => {
     it("removes assignment and records audit log", async () => {
       mockRbacService.authorize.mockResolvedValueOnce(true);
-      prismaMock.workspace.findFirst.mockResolvedValueOnce({ id: "ws-first" });
       prismaMock.user.findUnique.mockResolvedValueOnce({ name: "Alice" });
       prismaMock.role.findMany.mockResolvedValueOnce([{ name: "Admin" }]);
 

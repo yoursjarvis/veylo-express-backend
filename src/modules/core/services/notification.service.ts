@@ -133,7 +133,8 @@ export const notificationService = {
 
       if (!task) return;
 
-      const creatorName = task.creator.name;
+      const creatorUser = await notificationRepository.findUserName(creatorId);
+      const creatorName = creatorUser?.name || "Someone";
 
       // 1. In-app notification to Assignee
       if (task.assigneeId) {
@@ -143,7 +144,7 @@ export const notificationService = {
           taskId: task.id,
           organizationId: task.organizationId,
           type: "assignment",
-          title: "New Task Assigned",
+          title: "New PMTask Assigned",
           message: `${creatorName} assigned you a new task: "${task.title}"`,
         });
       }
@@ -159,11 +160,10 @@ export const notificationService = {
 
       // 2. Slack Notification
       const slackMessage =
-        `*New Task Created* in project *${task.project.title}*\n` +
+        `*New PMTask Created* in project *${task.project.title}*\n` +
         `• *Title*: ${task.title}\n` +
         `• *Priority*: ${task.priority.toUpperCase()}\n` +
         `• *Status*: ${task.status.name}\n` +
-        `• *Assignee*: ${task.assignee?.name || "Unassigned"}\n` +
         `• *Created By*: ${creatorName}`;
       await this.dispatchSlackWebhook(task.projectId, slackMessage);
     } catch (error) {
@@ -204,7 +204,7 @@ export const notificationService = {
             taskId: task.id,
             organizationId: task.organizationId,
             type: "status_change",
-            title: "Task Status Updated",
+            title: "PMTask Status Updated",
             message: `${updaterName} updated the status of "${task.title}" to "${task.status.name}"`,
           });
         }
@@ -215,7 +215,7 @@ export const notificationService = {
         const oldAssigneeName =
           (oldTask.assigneeName as string) || "Unassigned";
         changes.push(
-          `Assignee updated from *${oldAssigneeName}* to *${task.assignee?.name || "Unassigned"}*`,
+          `Assignee updated from *${oldAssigneeName}* to *${task.assigneeId || "Unassigned"}*`,
         );
 
         // Notify new assignee
@@ -226,7 +226,7 @@ export const notificationService = {
             taskId: task.id,
             organizationId: task.organizationId,
             type: "assignment",
-            title: "Task Assigned to You",
+            title: "PMTask Assigned to You",
             message: `${updaterName} assigned the task "${task.title}" to you.`,
           });
         }
@@ -261,7 +261,7 @@ export const notificationService = {
 
       if (changes.length > 0) {
         const slackMessage =
-          `*Task Updated*: *${task.title}* (Project: *${task.project.title}*)\n` +
+          `*PMTask Updated*: *${task.title}* (PMProject: *${task.project.title}*)\n` +
           `• *Updated By*: ${updaterName}\n` +
           changes.map((c) => `• ${c}`).join("\n");
         await this.dispatchSlackWebhook(task.projectId, slackMessage);
@@ -279,7 +279,9 @@ export const notificationService = {
 
       if (!comment) return;
 
-      const authorName = comment.user.name;
+      const authorName = comment.userId
+        ? (await notificationRepository.findUserName(authorId))?.name || "Someone"
+        : "Someone";
       const task = comment.task;
 
       // 1. In-app notifications for @mentions
@@ -298,24 +300,25 @@ export const notificationService = {
         );
 
         for (const member of projectMembers) {
-          const u = member.user;
-          const isMentioned = Array.from(mentionedNames).some(
-            (name) => name.toLowerCase() === u.name.toLowerCase(),
-          );
+        const userId = member.userId;
+        const memberUser = await notificationRepository.findUserName(userId);
+        const isMentioned = Array.from(mentionedNames).some(
+          (name) => name.toLowerCase() === (memberUser?.name || "").toLowerCase(),
+        );
 
-          if (isMentioned && u.id !== authorId) {
-            notifiedUserIds.add(u.id);
-            await this.createInAppNotification({
-              recipientId: u.id,
-              senderId: authorId,
-              taskId: task.id,
-              organizationId: task.organizationId,
-              type: "mention",
-              title: "Mentioned in Comment",
-              message: `${authorName} mentioned you in a comment on "${task.title}": "${comment.content.slice(0, 50)}..."`,
-            });
-          }
+        if (isMentioned && userId !== authorId) {
+          notifiedUserIds.add(userId);
+          await this.createInAppNotification({
+            recipientId: userId,
+            senderId: authorId,
+            taskId: task.id,
+            organizationId: task.organizationId,
+            type: "mention",
+            title: "Mentioned in Comment",
+            message: `${authorName} mentioned you in a comment on "${task.title}": "${comment.content.slice(0, 50)}..."`,
+          });
         }
+      }
       }
 
       // 2. In-app notification for Comment Reply
@@ -407,19 +410,20 @@ export const notificationService = {
       const authorName = author?.name || "Someone";
 
       for (const member of projectMembers) {
-        const u = member.user;
+        const userId = member.userId;
+        const memberUser = await notificationRepository.findUserName(userId);
         const isMentioned = freshMentions.some(
-          (name) => name === u.name.toLowerCase(),
+          (name) => name === (memberUser?.name || "").toLowerCase(),
         );
 
-        if (isMentioned && u.id !== authorId) {
+        if (isMentioned && userId !== authorId) {
           await this.createInAppNotification({
-            recipientId: u.id,
+            recipientId: userId,
             senderId: authorId,
             taskId: task.id,
             organizationId: task.organizationId,
             type: "mention",
-            title: "Mentioned in Task Description",
+            title: "Mentioned in PMTask Description",
             message: `${authorName} mentioned you in the description of "${task.title}"`,
           });
         }
@@ -451,7 +455,7 @@ export const notificationService = {
           projectId: project.id,
           organizationId: project.organizationId,
           type: "project_added",
-          title: "Added to Project",
+          title: "Added to PMProject",
           message: `${adderName} added you to the project "${project.title}"`,
         });
       }
@@ -473,8 +477,8 @@ export const notificationService = {
       // Don't notify yourself
       if (reactorId === recipientId) return;
 
-      const reactor = reaction.user;
-      const reactorName = reactor.name;
+      const reactorUser = await notificationRepository.findUserName(reactorId);
+      const reactorName = reactorUser?.name || "Someone";
       const commentContent = reaction.comment.content;
       const task = reaction.comment.task;
 

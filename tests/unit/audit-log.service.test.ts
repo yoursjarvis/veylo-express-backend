@@ -68,7 +68,6 @@ describe("AuditLogService", () => {
 
   it("UT-AUD-01: enqueues write jobs with correct payload and options", async () => {
     const mockData = {
-      workspaceId: "ws-123",
       organizationId: "org-123",
       userId: "user-123",
       action: "PROJECT_CREATE",
@@ -92,7 +91,6 @@ describe("AuditLogService", () => {
     expect(mockAdd).toHaveBeenCalledWith(
       "write-log",
       {
-        workspaceId: "ws-123",
         organizationId: "org-123",
         userId: "user-123",
         action: "PROJECT_CREATE",
@@ -163,7 +161,6 @@ describe("AuditLogService", () => {
   describe("processWriteJob", () => {
     it("UT-AUD-04: creates an audit log in the database using prisma", async () => {
       const mockPayload = {
-        workspaceId: "ws-123",
         organizationId: "org-123",
         userId: "user-123",
         action: "TASK_UPDATE",
@@ -181,7 +178,6 @@ describe("AuditLogService", () => {
       expect(prismaMock.auditLog.create).toHaveBeenCalledTimes(1);
       expect(prismaMock.auditLog.create).toHaveBeenCalledWith({
         data: {
-          workspaceId: "ws-123",
           organizationId: "org-123",
           userId: "user-123",
           action: "TASK_UPDATE",
@@ -209,7 +205,6 @@ describe("AuditLogService", () => {
 
       expect(prismaMock.auditLog.create).toHaveBeenCalledWith({
         data: {
-          workspaceId: null,
           organizationId: "org-123",
           userId: "user-123",
           action: "LOGOUT",
@@ -226,23 +221,17 @@ describe("AuditLogService", () => {
   });
 
   describe("buildWhereClause", () => {
-    it("UT-AUD-06: builds where clause with workspace string context", () => {
-      const res = auditLogService.buildWhereClause("ws-123", {});
-      expect(res).toEqual({ workspaceId: "ws-123" });
+    it("UT-AUD-06: builds where clause with org string context", () => {
+      const res = auditLogService.buildWhereClause("org-123", {});
+      expect(res).toEqual({ organizationId: "org-123" });
     });
 
     it("UT-AUD-07: builds where clause with object context", () => {
-      const res1 = auditLogService.buildWhereClause(
-        { workspaceId: "ws-123" },
-        {},
-      );
-      expect(res1).toEqual({ workspaceId: "ws-123" });
-
-      const res2 = auditLogService.buildWhereClause(
+      const res = auditLogService.buildWhereClause(
         { organizationId: "org-123" },
         {},
       );
-      expect(res2).toEqual({ organizationId: "org-123" });
+      expect(res).toEqual({ organizationId: "org-123" });
     });
 
     it("UT-AUD-08: filters by memberIds, actions, entityTypes, entityId, search and dates", () => {
@@ -255,15 +244,15 @@ describe("AuditLogService", () => {
         endDate: "2026-07-31",
         search: "hello",
       };
-      const res = auditLogService.buildWhereClause("ws-123", filters);
+      const res = auditLogService.buildWhereClause("org-123", filters);
 
       expect(res.userId).toEqual({ in: ["u1"] });
       expect(res.action).toEqual({ in: ["CREATE"] });
       expect(res.entityType).toEqual({ in: ["Project"] });
       expect(res.entityId).toBe("p1");
-      expect(res.createdAt.gte).toBeInstanceOf(Date);
-      expect(res.createdAt.lte).toBeInstanceOf(Date);
-      expect(res.OR).toHaveLength(3);
+      expect((res.createdAt as any).gte).toBeInstanceOf(Date);
+      expect((res.createdAt as any).lte).toBeInstanceOf(Date);
+      expect((res.OR as any)).toHaveLength(3);
     });
   });
 
@@ -272,7 +261,7 @@ describe("AuditLogService", () => {
       prismaMock.auditLog.count.mockResolvedValueOnce(10);
       prismaMock.auditLog.findMany.mockResolvedValueOnce([{ id: "log-1" }]);
 
-      const res = await auditLogService.getLogs("ws-123", {
+      const res = await auditLogService.getLogs("org-123", {
         page: 2,
         limit: 5,
       });
@@ -294,7 +283,6 @@ describe("AuditLogService", () => {
       mockQueueAdd.mockResolvedValueOnce({ id: "job-123" });
 
       const result = await auditLogService.queueExport(
-        "ws-1",
         "org-1",
         "user-1",
         { page: 1 },
@@ -303,7 +291,6 @@ describe("AuditLogService", () => {
       expect(mockQueueAdd).toHaveBeenCalledWith(
         "export-csv",
         expect.objectContaining({
-          workspaceId: "ws-1",
           organizationId: "org-1",
           userId: "user-1",
         }),
@@ -311,24 +298,10 @@ describe("AuditLogService", () => {
       );
       expect(result).toEqual({ success: true, jobId: "job-123" });
     });
-
-    it("enqueues export job without workspaceId", async () => {
-      mockQueueAdd.mockResolvedValueOnce({ id: "job-456" });
-
-      const result = await auditLogService.queueExport(
-        undefined,
-        "org-1",
-        "user-1",
-        {},
-      );
-
-      expect(result).toEqual({ success: true, jobId: "job-456" });
-    });
   });
 
   describe("processExportJob", () => {
     const jobData = {
-      workspaceId: "ws-1",
       organizationId: "org-1",
       userId: "user-1",
       filters: {},
@@ -440,27 +413,6 @@ describe("AuditLogService", () => {
       expect(
         notificationServiceMock.createInAppNotification,
       ).toHaveBeenCalled();
-    });
-
-    it("uses org context label when no workspaceId", async () => {
-      const jobDataNoWs = { ...jobData, workspaceId: undefined };
-
-      prismaMock.auditLog.findMany.mockResolvedValueOnce([]);
-      storageMock.put.mockResolvedValueOnce(undefined);
-      storageMock.url.mockReturnValueOnce("https://cdn.example.com/export.csv");
-      prismaMock.user.findUnique.mockResolvedValueOnce({
-        email: "alice@example.com",
-        name: "Alice",
-      } as unknown);
-      mailServiceMock.queue.mockResolvedValueOnce(undefined);
-      notificationServiceMock.createInAppNotification.mockResolvedValueOnce(
-        undefined,
-      );
-
-      await auditLogService.processExportJob(jobDataNoWs);
-
-      const filenameArg = storageMock.put.mock.calls[0][0];
-      expect(filenameArg).toContain("org-org-1");
     });
   });
 });

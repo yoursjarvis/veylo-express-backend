@@ -181,7 +181,7 @@ async function main() {
     "Product Owner",
     "Senior Developer",
     "QA Engineer",
-    "Project Lead",
+    "PMProject Lead",
   ];
   const seededRoles = [];
   for (const roleName of roleNames) {
@@ -250,46 +250,7 @@ async function main() {
     `Seeded ${seededRoles.length} custom organization roles and assignments.`,
   );
 
-  // 5. Setup Workspace
-  let workspace = await prisma.workspace.findFirst({
-    where: { organizationId: orgId },
-  });
-
-  if (!workspace) {
-    const wsName = `${orgName} Workspace`;
-    workspace = await prisma.workspace.create({
-      data: {
-        name: wsName,
-        slug:
-          faker.helpers.slugify(wsName.toLowerCase()) +
-          "-" +
-          faker.number.int({ min: 100, max: 999 }),
-        organizationId: orgId,
-      },
-    });
-    console.log(`Created new Workspace: ${workspace.name}`);
-  } else {
-    console.log(`Using existing Workspace: ${workspace.name}`);
-  }
-
-  // Add all users to the workspace
-  for (const u of users) {
-    await prisma.workspaceMember.upsert({
-      where: {
-        workspaceId_userId_organizationId: {
-          workspaceId: workspace.id,
-          userId: u.id,
-          organizationId: orgId,
-        },
-      },
-      update: {},
-      create: {
-        workspaceId: workspace.id,
-        userId: u.id,
-        organizationId: orgId,
-      },
-    });
-  }
+  // 5. Workspace model removed — skipping workspace and workspaceMember seeding
 
   // 6. Create Projects
   console.log("Creating projects...");
@@ -310,14 +271,13 @@ async function main() {
     const projKey = projectKeys[i];
     const projTitle = projectTitles[i];
 
-    const proj = await prisma.project.create({
+    const proj = await prisma.pMProject.create({
       data: {
         projectKey: projKey,
         title: projTitle,
         description:
           faker.company.catchPhrase() + ". " + faker.lorem.paragraph(2),
         template: projectTemplates[i],
-        workspaceId: workspace.id,
         organizationId: orgId,
         ownerId: users[faker.number.int({ min: 0, max: users.length - 1 })].id,
         status: faker.helpers.arrayElement([
@@ -332,7 +292,7 @@ async function main() {
       },
     });
 
-    // Add users as Project Members
+    // Add users as PMProject Members
     for (const u of users) {
       await prisma.projectMember.create({
         data: {
@@ -357,7 +317,7 @@ async function main() {
   const allProjectLabels: Record<string, { id: string }[]> = {};
 
   for (const proj of projects) {
-    // A. Task Statuses
+    // A. PMTask Statuses
     const statusesData = [
       { name: "Backlog", category: "backlog", order: 0 },
       { name: "To Do", category: "todo", order: 1 },
@@ -417,11 +377,11 @@ async function main() {
     // C. Sprints
     const sprints = [];
     if (proj.template === "scrum") {
-      const sprint1 = await prisma.sprint.create({
+      const sprint1 = await prisma.pMSprint.create({
         data: {
           projectId: proj.id,
           organizationId: orgId,
-          name: "Sprint 1 - Foundations",
+          name: "PMSprint 1 - Foundations",
           goal: "Build core architectural pillars and authentication",
           status: "completed",
           startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
@@ -429,22 +389,22 @@ async function main() {
           completedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
         },
       });
-      const sprint2 = await prisma.sprint.create({
+      const sprint2 = await prisma.pMSprint.create({
         data: {
           projectId: proj.id,
           organizationId: orgId,
-          name: "Sprint 2 - Features & API",
+          name: "PMSprint 2 - Features & API",
           goal: "Develop key user experience workflows and integrations",
           status: "active",
           startDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
           endDate: new Date(Date.now() + 11 * 24 * 60 * 60 * 1000),
         },
       });
-      const sprint3 = await prisma.sprint.create({
+      const sprint3 = await prisma.pMSprint.create({
         data: {
           projectId: proj.id,
           organizationId: orgId,
-          name: "Sprint 3 - Polish & Launch",
+          name: "PMSprint 3 - Polish & Launch",
           goal: "Final optimization, QA audits and release deployment",
           status: "planned",
         },
@@ -537,7 +497,7 @@ async function main() {
     const taskSeq = i; // Let's keep it sequential per loop or project
     const taskKey = `${randomProject.projectKey}-${taskSeq}`;
 
-    const task = await prisma.task.create({
+    const task = await prisma.pMTask.create({
       data: {
         taskKey: taskKey,
         title: title,
@@ -567,8 +527,8 @@ async function main() {
       },
     });
 
-    // Update Project task sequence
-    await prisma.project.update({
+    // Update PMProject task sequence
+    await prisma.pMProject.update({
       where: { id: projId },
       data: { taskSequence: taskSeq + 1 },
     });
@@ -662,7 +622,7 @@ async function main() {
     const subTaskSeq = 50 + s;
     const subTaskKey = `${randomProject.projectKey}-${subTaskSeq}`;
 
-    await prisma.task.create({
+    await prisma.pMTask.create({
       data: {
         taskKey: subTaskKey,
         title: "[Subtask] " + faker.hacker.phrase(),
@@ -680,8 +640,8 @@ async function main() {
       },
     });
 
-    // Update Project task sequence
-    await prisma.project.update({
+    // Update PMProject task sequence
+    await prisma.pMProject.update({
       where: { id: randomProject.id },
       data: { taskSequence: subTaskSeq + 1 },
     });

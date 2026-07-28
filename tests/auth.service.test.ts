@@ -40,7 +40,7 @@ const {
     error: vi.fn(),
     warn: vi.fn(),
   },
-  betterAuthHeadersMock: vi.fn(),
+  betterAuthHeadersMock: vi.fn().mockReturnValue(new Headers()),
   prismaMockLocal: {
     user: {
       update: vi.fn(),
@@ -49,6 +49,7 @@ const {
     session: {
       findFirst: vi.fn(),
       deleteMany: vi.fn(),
+      updateMany: vi.fn(),
     },
     verification: {
       findFirst: vi.fn(),
@@ -62,16 +63,16 @@ const {
   },
 }));
 
-vi.mock("../src/lib/auth/auth", () => ({ auth: { api: authApiMock } }));
-vi.mock("../src/app/repositories/auth.repository", () => ({
+vi.mock("@/lib/auth/auth", () => ({ auth: { api: authApiMock } }));
+vi.mock("@/modules/auth/repositories/auth.repository", () => ({
   authRepository: authRepositoryMock,
 }));
-vi.mock("../src/lib/logger", () => ({ logger: loggerMock }));
-vi.mock("../src/utils/config", () => ({ config: configMock }));
-vi.mock("../src/lib/auth/node-headers", () => ({
+vi.mock("@/lib/logger", () => ({ logger: loggerMock }));
+vi.mock("@/utils/config", () => ({ config: configMock }));
+vi.mock("@/lib/auth/node-headers", () => ({
   betterAuthHeaders: betterAuthHeadersMock,
 }));
-vi.mock("../src/app/services/mail", () => ({
+vi.mock("@/core/mail", () => ({
   mailService: {
     to: vi.fn().mockReturnValue({
       view: vi.fn().mockReturnValue({
@@ -80,11 +81,11 @@ vi.mock("../src/app/services/mail", () => ({
     }),
   },
 }));
-vi.mock("../src/lib/prisma", () => ({
+vi.mock("@/lib/prisma", () => ({
   default: prismaMockLocal,
 }));
 
-import { authService } from "../src/app/services/auth.service";
+import { authService } from "../src/modules/auth/services/auth.service";
 
 function createRes() {
   const res: unknown = {};

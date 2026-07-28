@@ -26,7 +26,7 @@ export function welcomeEmail(data: WelcomeEmailData & { appName: string }) {
         </tr>
         <tr>
           <td style="padding:10px 0;border-bottom:1px dashed #e5e5e5;color:#404040;" class="email-footer">
-            <span style="font-weight:500;color:#171717;" class="email-title">2. Invite Team</span> &mdash; Add your collaborators to your workspace
+            <span style="font-weight:500;color:#171717;" class="email-title">2. Invite Team</span> &mdash; Add your collaborators to your organization
           </td>
         </tr>
         <tr>

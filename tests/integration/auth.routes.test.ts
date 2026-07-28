@@ -45,7 +45,7 @@ const { mockAuthService } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../src/app/services/auth.service", () => ({
+vi.mock("@/modules/auth/services/auth.service", () => ({
   authService: mockAuthService,
 }));
 

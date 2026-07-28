@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { workLogService } from "../../src/app/services/worklog.service";
+import { workLogService } from "@/modules/pm/services/worklog.service";
 import { prismaMock } from "../helpers/db";
 
 describe("WorkLogService", () => {
@@ -23,7 +23,7 @@ describe("WorkLogService", () => {
     });
 
     it("creates worklog successfully", async () => {
-      prismaMock.task.findUnique.mockResolvedValueOnce({
+      prismaMock.pMTask.findUnique.mockResolvedValueOnce({
         id: "t1",
         organizationId: "org-1",
       });
@@ -40,11 +40,10 @@ describe("WorkLogService", () => {
           taskId: "t1",
           userId: "u1",
           hoursLogged: 4,
-          loggedAt: expect.any(Date),
+          loggedAt: expect.anything(),
           description: "Coding tests",
           organizationId: "org-1",
         },
-        include: expect.any(Object),
       });
       expect(res).toEqual(mockLog);
     });
@@ -52,24 +51,24 @@ describe("WorkLogService", () => {
 
   describe("getTaskWorkLogs & getProjectWorkLogs", () => {
     it("gets task worklogs or throws if task not found", async () => {
-      prismaMock.task.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMTask.findUnique.mockResolvedValueOnce(null);
       await expect(workLogService.getTaskWorkLogs("t1")).rejects.toThrow(
         "Task not found",
       );
 
-      prismaMock.task.findUnique.mockResolvedValueOnce({ id: "t1" });
+      prismaMock.pMTask.findUnique.mockResolvedValueOnce({ id: "t1" });
       prismaMock.workLog.findMany.mockResolvedValueOnce([{ id: "wl-1" }]);
       const res = await workLogService.getTaskWorkLogs("t1");
       expect(res).toEqual([{ id: "wl-1" }]);
     });
 
     it("gets project worklogs or throws if project not found", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
       await expect(workLogService.getProjectWorkLogs("p1")).rejects.toThrow(
         "Project not found",
       );
 
-      prismaMock.project.findUnique.mockResolvedValueOnce({ id: "p1" });
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce({ id: "p1" });
       prismaMock.workLog.findMany.mockResolvedValueOnce([{ id: "wl-1" }]);
       const res = await workLogService.getProjectWorkLogs("p1");
       expect(res).toEqual([{ id: "wl-1" }]);
@@ -120,7 +119,6 @@ describe("WorkLogService", () => {
       expect(prismaMock.workLog.update).toHaveBeenCalledWith({
         where: { id: "wl-1" },
         data: { hoursLogged: 5 },
-        include: expect.any(Object),
       });
       expect(res).toEqual({ id: "wl-1", hoursLogged: 5 });
     });

@@ -10,14 +10,14 @@ const { mockGetLogs, mockQueueExport, mockAuthorize } = vi.hoisted(() => ({
   mockAuthorize: vi.fn(),
 }));
 
-vi.mock("../src/app/services/audit-log.service", () => ({
+vi.mock("@/modules/admin/services/audit-log.service", () => ({
   auditLogService: {
     getLogs: mockGetLogs,
     queueExport: mockQueueExport,
   },
 }));
 
-vi.mock("../src/app/services/rbac.service", () => ({
+vi.mock("@/modules/admin/services/rbac.service", () => ({
   rbacService: {
     authorize: mockAuthorize,
   },
@@ -34,7 +34,7 @@ vi.mock("../src/lib/auth/auth", async () => {
   };
 });
 
-import { auditLogController } from "../src/app/http/controllers/audit-log.controller";
+import { auditLogController } from "../src/modules/admin/controllers/audit-log.controller";
 
 import { setMockUser } from "./helpers/auth";
 import { createUser } from "./helpers/factories";
@@ -55,7 +55,7 @@ describe("auditLogController", () => {
   describe("getLogs", () => {
     it("throws ForbiddenException if not allowed", async () => {
       mockAuthorize.mockResolvedValueOnce(false);
-      const req: unknown = { params: { id: "ws-123" }, query: {} };
+      const req: unknown = { params: { id: "org-123" }, query: {} };
       const res = createRes();
 
       await expect(
@@ -69,7 +69,7 @@ describe("auditLogController", () => {
       mockAuthorize.mockResolvedValueOnce(true);
       mockGetLogs.mockResolvedValueOnce({ data: [{ id: "l1" }] });
       const req: unknown = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {
           startDate: "2026-07-01",
           memberIds: ["u1"],
@@ -80,7 +80,7 @@ describe("auditLogController", () => {
       await (auditLogController.getLogs as unknown)(req, res);
 
       expect(mockGetLogs).toHaveBeenCalledWith(
-        "ws-123",
+        "org-123",
         expect.objectContaining({
           startDate: "2026-07-01",
           memberIds: ["u1"],
@@ -103,7 +103,7 @@ describe("auditLogController", () => {
         jobId: "job-123",
       });
       const req: unknown = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         body: { startDate: "2026-07-01" },
       };
       const res = createRes();
@@ -111,7 +111,6 @@ describe("auditLogController", () => {
       await (auditLogController.exportLogs as unknown)(req, res);
 
       expect(mockQueueExport).toHaveBeenCalledWith(
-        "ws-123",
         "org-123",
         "user-123",
         { startDate: "2026-07-01" },
@@ -157,7 +156,6 @@ describe("auditLogController", () => {
       await (auditLogController.exportOrgLogs as unknown)(req, res);
 
       expect(mockQueueExport).toHaveBeenCalledWith(
-        undefined,
         "org-123",
         "user-123",
         {},

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
@@ -23,7 +23,7 @@ const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
 }));
 
@@ -32,7 +32,7 @@ vi.mock("@/lib/prisma", () => ({
   basePrisma: prismaMock,
 }));
 
-import { milestoneController } from "../src/app/http/controllers/milestone.controller";
+import { milestoneController } from "../src/modules/pm/controllers/milestone.controller";
 
 function createRes() {
   const res: unknown = {};

@@ -19,11 +19,11 @@ export const workLogService = {
       throw new BadRequestException("Hours logged must be greater than zero");
     }
 
-    const task = await prisma.task.findUnique({
+    const task = await prisma.pMTask.findUnique({
       where: { id: taskId },
     });
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     const workLog = await prisma.workLog.create({
@@ -35,41 +35,32 @@ export const workLogService = {
         description: data.description,
         organizationId: task.organizationId,
       },
-      include: {
-        user: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-      },
+
     });
 
     return workLog;
   },
 
   async getTaskWorkLogs(taskId: string) {
-    const task = await prisma.task.findUnique({
+    const task = await prisma.pMTask.findUnique({
       where: { id: taskId },
     });
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     return prisma.workLog.findMany({
       where: { taskId },
-      include: {
-        user: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-      },
       orderBy: { loggedAt: "desc" },
     });
   },
 
   async getProjectWorkLogs(projectId: string) {
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
     });
     if (!project) {
-      throw new NotFoundException("Project not found");
+      throw new NotFoundException("PMProject not found");
     }
 
     return prisma.workLog.findMany({
@@ -81,9 +72,6 @@ export const workLogService = {
       include: {
         task: {
           select: { id: true, title: true, taskKey: true },
-        },
-        user: {
-          select: { id: true, name: true, image: true, email: true },
         },
       },
       orderBy: { loggedAt: "desc" },
@@ -126,11 +114,6 @@ export const workLogService = {
     return prisma.workLog.update({
       where: { id: workLogId },
       data: updateData,
-      include: {
-        user: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-      },
     });
   },
 

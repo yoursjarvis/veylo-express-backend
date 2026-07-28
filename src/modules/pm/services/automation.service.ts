@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
 
-import type { AutomationRule, Task } from "../../../../generated/prisma/client.js";
+import type { AutomationRule, PMTask } from "../../../../generated/prisma/client.js";
 
 export const automationService = {
   /**
@@ -8,7 +8,7 @@ export const automationService = {
    */
   async handleTaskCreated(taskId: string, userId: string) {
     try {
-      const task = await prisma.task.findUnique({
+      const task = await prisma.pMTask.findUnique({
         where: { id: taskId },
       });
       if (!task) return;
@@ -39,7 +39,7 @@ export const automationService = {
     _toStatusName: string,
   ) {
     try {
-      const task = await prisma.task.findUnique({
+      const task = await prisma.pMTask.findUnique({
         where: { id: taskId },
         include: { status: true },
       });
@@ -85,7 +85,7 @@ export const automationService = {
     toPriority: string,
   ) {
     try {
-      const task = await prisma.task.findUnique({
+      const task = await prisma.pMTask.findUnique({
         where: { id: taskId },
       });
       if (!task) return;
@@ -119,7 +119,7 @@ export const automationService = {
   async handleSubtaskCompleted(parentTaskId: string, userId: string) {
     try {
       // Find parent task and its subtasks
-      const parentTask = await prisma.task.findUnique({
+      const parentTask = await prisma.pMTask.findUnique({
         where: { id: parentTaskId },
         include: {
           subtasks: {
@@ -156,7 +156,7 @@ export const automationService = {
   /**
    * Execute automation action
    */
-  async executeAction(rule: AutomationRule, task: Task, userId: string) {
+  async executeAction(rule: AutomationRule, task: PMTask, userId: string) {
     try {
       console.log(
         `Executing automation rule "${rule.name}" for task ${task.id} (${task.title})`,

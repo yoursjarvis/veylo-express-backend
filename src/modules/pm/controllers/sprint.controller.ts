@@ -29,7 +29,7 @@ export const sprintController = {
       validatedData,
     );
 
-    return ok(res, "Sprint created successfully", sprint);
+    return ok(res, "PMSprint created successfully", sprint);
   }),
 
   getSprints: asyncHandler(async (req: Request, res: Response) => {
@@ -46,12 +46,12 @@ export const sprintController = {
 
     const sprint = await sprintRepository.findByIdWithTasks(sprintId);
     if (!sprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
 
     await verifyProjectAccess(req, sprint.projectId, "sprint:read");
 
-    return ok(res, "Sprint details fetched successfully", sprint);
+    return ok(res, "PMSprint details fetched successfully", sprint);
   }),
 
   updateSprint: asyncHandler(async (req: Request, res: Response) => {
@@ -59,7 +59,7 @@ export const sprintController = {
 
     const existingSprint = await sprintRepository.findById(sprintId);
     if (!existingSprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
 
     const { userId } = await verifyProjectAccess(
@@ -75,7 +75,7 @@ export const sprintController = {
       userId,
     );
 
-    return ok(res, "Sprint updated successfully", updatedSprint);
+    return ok(res, "PMSprint updated successfully", updatedSprint);
   }),
 
   deleteSprint: asyncHandler(async (req: Request, res: Response) => {
@@ -83,14 +83,14 @@ export const sprintController = {
 
     const sprint = await sprintRepository.findById(sprintId);
     if (!sprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
 
     await verifyProjectAccess(req, sprint.projectId, "sprint:delete");
 
     await sprintService.deleteSprint(sprintId);
 
-    return ok(res, "Sprint deleted successfully");
+    return ok(res, "PMSprint deleted successfully");
   }),
 
   restoreSprint: asyncHandler(async (req: Request, res: Response) => {
@@ -98,14 +98,14 @@ export const sprintController = {
 
     const sprint = await sprintRepository.findByIdWithTrashed(sprintId);
     if (!sprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
 
     await verifyProjectAccess(req, sprint.projectId, "sprint:restore");
 
     await sprintService.restoreSprint(sprintId);
 
-    return ok(res, "Sprint restored successfully");
+    return ok(res, "PMSprint restored successfully");
   }),
 
   forceDeleteSprint: asyncHandler(async (req: Request, res: Response) => {
@@ -113,13 +113,13 @@ export const sprintController = {
 
     const sprint = await sprintRepository.findByIdWithTrashed(sprintId);
     if (!sprint) {
-      throw new NotFoundException("Sprint not found");
+      throw new NotFoundException("PMSprint not found");
     }
 
     await verifyProjectAccess(req, sprint.projectId, "sprint:force-delete");
 
     await sprintService.forceDeleteSprint(sprintId);
 
-    return ok(res, "Sprint permanently deleted");
+    return ok(res, "PMSprint permanently deleted");
   }),
 };

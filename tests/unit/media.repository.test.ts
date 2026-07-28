@@ -34,52 +34,17 @@ describe("MediaRepository", () => {
     expect(result?.id).toBe("member-1");
   });
 
-  it("should find workspace member", async () => {
-    prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({
-      id: "ws-member-1",
-    });
-    const result = await mediaRepository.findWorkspaceMember(
-      "ws-1",
-      "user-1",
-      "org-1",
-    );
-    expect(prismaMock.workspaceMember.findFirst).toHaveBeenCalledWith({
-      where: {
-        workspaceId: "ws-1",
-        userId: "user-1",
-        workspace: { organizationId: "org-1" },
-      },
-    });
-    expect(result?.id).toBe("ws-member-1");
-  });
-
   it("should find project by id", async () => {
-    prismaMock.project.findUnique.mockResolvedValueOnce({ id: "proj-1" });
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({ id: "proj-1" });
     const result = await mediaRepository.findProjectById("proj-1");
-    expect(prismaMock.project.findUnique).toHaveBeenCalledWith({
+    expect(prismaMock.pMProject.findUnique).toHaveBeenCalledWith({
       where: { id: "proj-1" },
     });
     expect(result?.id).toBe("proj-1");
   });
 
-  it("should update workspace icon", async () => {
-    prismaMock.workspace.update.mockResolvedValueOnce({
-      id: "ws-1",
-      icon: "icon-url",
-    });
-    const result = await mediaRepository.updateWorkspaceIcon(
-      "ws-1",
-      "icon-url",
-    );
-    expect(prismaMock.workspace.update).toHaveBeenCalledWith({
-      where: { id: "ws-1" },
-      data: { icon: "icon-url" },
-    });
-    expect(result.icon).toBe("icon-url");
-  });
-
   it("should update project icon", async () => {
-    prismaMock.project.update.mockResolvedValueOnce({
+    prismaMock.pMProject.update.mockResolvedValueOnce({
       id: "proj-1",
       icon: "icon-url",
     });
@@ -87,7 +52,7 @@ describe("MediaRepository", () => {
       "proj-1",
       "icon-url",
     );
-    expect(prismaMock.project.update).toHaveBeenCalledWith({
+    expect(prismaMock.pMProject.update).toHaveBeenCalledWith({
       where: { id: "proj-1" },
       data: { icon: "icon-url" },
     });

@@ -14,7 +14,7 @@ describe("RbacRepository", () => {
         findMany: vi
           .fn()
           .mockResolvedValue([
-            { id: "perm-1", resource: "workspace", action: "read" },
+            { id: "perm-1", resource: "project", action: "read" },
           ]),
       },
       rolePermission: {
@@ -104,7 +104,7 @@ describe("RbacRepository", () => {
 
   it("should assign roles to user (PROJECT)", async () => {
     prismaMock.userRoleAssignment.findMany.mockResolvedValueOnce([]);
-    prismaMock.project.findUnique.mockResolvedValueOnce({
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({
       organizationId: "org-1",
     });
     prismaMock.userRoleAssignment.createMany.mockResolvedValue({ count: 1 });
@@ -119,13 +119,13 @@ describe("RbacRepository", () => {
       scopeId: "proj-1",
     });
 
-    expect(prismaMock.project.findUnique).toHaveBeenCalled();
+    expect(prismaMock.pMProject.findUnique).toHaveBeenCalled();
     expect(result).toHaveLength(1);
   });
 
   it("should throw error if project not found during assign", async () => {
     prismaMock.userRoleAssignment.findMany.mockResolvedValueOnce([]);
-    prismaMock.project.findUnique.mockResolvedValueOnce(null);
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
 
     await expect(
       rbacRepository.assignRolesToUser({
@@ -134,7 +134,7 @@ describe("RbacRepository", () => {
         scopeType: "PROJECT",
         scopeId: "proj-non-existent",
       }),
-    ).rejects.toThrow("Project not found");
+    ).rejects.toThrow("PMProject not found");
   });
 
   it("should remove roles from user (ORGANIZATION)", async () => {
@@ -191,7 +191,7 @@ describe("RbacRepository", () => {
           permissions: [
             {
               permission: {
-                resource: "workspace",
+                resource: "project",
                 action: "read",
                 deletedAt: null,
               },
@@ -207,7 +207,7 @@ describe("RbacRepository", () => {
       "ORGANIZATION",
       "org-1",
     );
-    expect(result).toContain("workspace:read");
+    expect(result).toContain("project:read");
   });
 
   it("should check if user has bypass role", async () => {

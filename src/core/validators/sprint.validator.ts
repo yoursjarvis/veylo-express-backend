@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const sprintCreateSchema = z.object({
-  name: z.string().min(1, "Sprint name is required"),
+  name: z.string().min(1, "PMSprint name is required"),
   goal: z.string().optional().nullable(),
   startDate: z.string().datetime().optional().nullable(),
   endDate: z.string().datetime().optional().nullable(),

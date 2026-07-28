@@ -21,13 +21,6 @@ mediaRoutes.post(
 );
 
 mediaRoutes.post(
-  "/workspace/:id/icon",
-  requireAuth,
-  upload.single("icon"),
-  mediaController.uploadWorkspaceIcon,
-);
-
-mediaRoutes.post(
   "/project/:id/icon",
   requireAuth,
   upload.single("icon"),

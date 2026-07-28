@@ -34,43 +34,18 @@ export const docRepository = {
         createdBy: data.createdBy,
         updatedBy: data.updatedBy,
       },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-      },
     });
   },
 
   async findDocById(id: string) {
     return prisma.projectDoc.findFirst({
       where: { id, deleted: false },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-        updater: {
-          select: { id: true, name: true, image: true },
-        },
-        permissions: {
-          include: {
-            user: {
-              select: { id: true, name: true, image: true },
-            },
-          },
-        },
-      },
     });
   },
 
   async findDocByIdWithTrashed(id: string) {
     return prisma.projectDoc.findFirst({
       where: { id },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-      },
     });
   },
 
@@ -96,14 +71,6 @@ export const docRepository = {
       data: {
         ...data,
         updatedAt: new Date(),
-      },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-        updater: {
-          select: { id: true, name: true, image: true },
-        },
       },
     });
   },
@@ -139,9 +106,6 @@ export const docRepository = {
         deleted: false,
       },
       include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
         favorites: {
           where: { userId },
           select: { isFavorite: true, isPinned: true },
@@ -172,9 +136,6 @@ export const docRepository = {
         ],
       },
       include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
         favorites: {
           where: { userId },
           select: { isFavorite: true, isPinned: true },
@@ -191,9 +152,6 @@ export const docRepository = {
         deleted: false,
       },
       include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
         favorites: {
           where: { userId },
           select: { isFavorite: true, isPinned: true },
@@ -239,9 +197,6 @@ export const docRepository = {
         },
       },
       include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
         favorites: {
           where: { userId },
           select: { isFavorite: true, isPinned: true },
@@ -266,22 +221,12 @@ export const docRepository = {
         createdBy: data.createdBy,
         version: data.version,
       },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-      },
     });
   },
 
   async getVersions(docId: string) {
     return prisma.projectDocVersion.findMany({
       where: { docId },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-      },
       orderBy: { createdAt: "desc" },
     });
   },
@@ -296,11 +241,6 @@ export const docRepository = {
   async findVersionById(id: string) {
     return prisma.projectDocVersion.findUnique({
       where: { id },
-      include: {
-        creator: {
-          select: { id: true, name: true, image: true },
-        },
-      },
     });
   },
 
@@ -321,22 +261,10 @@ export const docRepository = {
         content: data.content,
       },
       include: {
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-        reactions: {
-          include: {
-            user: { select: { id: true, name: true, image: true } },
-          },
-        },
+        reactions: true,
         replies: {
           include: {
-            user: { select: { id: true, name: true, image: true } },
-            reactions: {
-              include: {
-                user: { select: { id: true, name: true, image: true } },
-              },
-            },
+            reactions: true,
           },
           orderBy: { createdAt: "asc" },
         },
@@ -355,22 +283,10 @@ export const docRepository = {
         isEdited: data.content !== undefined ? true : undefined,
       },
       include: {
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-        reactions: {
-          include: {
-            user: { select: { id: true, name: true, image: true } },
-          },
-        },
+        reactions: true,
         replies: {
           include: {
-            user: { select: { id: true, name: true, image: true } },
-            reactions: {
-              include: {
-                user: { select: { id: true, name: true, image: true } },
-              },
-            },
+            reactions: true,
           },
           orderBy: { createdAt: "asc" },
         },
@@ -397,24 +313,10 @@ export const docRepository = {
     return prisma.projectDocComment.findMany({
       where: { docId, parentId: null },
       include: {
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-        reactions: {
-          include: {
-            user: { select: { id: true, name: true, image: true } },
-          },
-        },
+        reactions: true,
         replies: {
           include: {
-            user: {
-              select: { id: true, name: true, image: true },
-            },
-            reactions: {
-              include: {
-                user: { select: { id: true, name: true, image: true } },
-              },
-            },
+            reactions: true,
           },
           orderBy: { createdAt: "asc" },
         },
@@ -439,22 +341,12 @@ export const docRepository = {
         action: data.action,
         metadata: (data.metadata ?? null) as unknown as object,
       },
-      include: {
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-      },
     });
   },
 
   async getActivities(docId: string) {
     return prisma.projectDocActivity.findMany({
       where: { docId },
-      include: {
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-      },
       orderBy: { createdAt: "desc" },
     });
   },
@@ -484,11 +376,6 @@ export const docRepository = {
   async getDocPermissions(docId: string) {
     return prisma.projectDocPermission.findMany({
       where: { docId },
-      include: {
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-      },
     });
   },
 

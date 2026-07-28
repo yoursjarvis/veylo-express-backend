@@ -1,12 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { projectService } from "../../src/app/services/project.service";
+import { projectService } from "../../src/modules/pm/services/project.service";
 import { prismaMock } from "../../tests/helpers/db";
 
 const { projectRepositoryMock } = vi.hoisted(() => ({
   projectRepositoryMock: {
     findTemplateBySlug: vi.fn(),
-    findWorkspaceById: vi.fn(),
     createProject: vi.fn(),
     getTemplates: vi.fn(),
     getProjects: vi.fn(),
@@ -18,6 +17,7 @@ const { projectRepositoryMock } = vi.hoisted(() => ({
     restoreProject: vi.fn(),
     forceDeleteProject: vi.fn(),
     getProjectMembers: vi.fn(),
+    findOrgMembers: vi.fn(),
     findWorkspaceMembers: vi.fn(),
     upsertProjectMember: vi.fn(),
     deleteProjectMember: vi.fn(),
@@ -104,21 +104,21 @@ describe("ProjectService", () => {
   // --- CREATE PROJECT ---
   describe("createProject", () => {
     it("throws BadRequestException if project key already exists", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce({
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce({
         id: "p-existing",
       } as unknown);
 
       await expect(
-        projectService.createProject("ws-1", "org-1", {
+        projectService.createProject("org-1", "org-1", {
           title: "My Project",
           template: "scrum",
           projectKey: "PROJ",
         }),
-      ).rejects.toThrow("Project Key already exists");
+      ).rejects.toThrow("PMProject Key already exists");
     });
 
     it("creates project with DB template (config statuses)", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
       projectRepositoryMock.findTemplateBySlug.mockResolvedValueOnce({
         id: "tmpl-1",
         config: {
@@ -126,9 +126,6 @@ describe("ProjectService", () => {
           customFields: [{ name: "Priority", type: "text" }],
           teamMode: "scrum",
         },
-      });
-      projectRepositoryMock.findWorkspaceById.mockResolvedValueOnce({
-        organizationId: "org-1",
       });
       projectRepositoryMock.createProject.mockResolvedValueOnce({
         id: "proj-1",
@@ -140,7 +137,7 @@ describe("ProjectService", () => {
       } as unknown);
 
       const result = await projectService.createProject(
-        "ws-1",
+        "org-1",
         "org-1",
         {
           title: "My Project",
@@ -159,11 +156,8 @@ describe("ProjectService", () => {
     });
 
     it("creates project with fallback DEFAULT_STATUSES when no DB template", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
       projectRepositoryMock.findTemplateBySlug.mockResolvedValueOnce(null); // no DB template
-      projectRepositoryMock.findWorkspaceById.mockResolvedValueOnce({
-        organizationId: "org-1",
-      });
       projectRepositoryMock.createProject.mockResolvedValueOnce({
         id: "proj-2",
         organizationId: "org-1",
@@ -176,7 +170,7 @@ describe("ProjectService", () => {
         id: "doc-1",
       } as unknown);
 
-      const result = await projectService.createProject("ws-1", "org-1", {
+      const result = await projectService.createProject("org-1", "org-1", {
         title: "Kanban Project",
         template: "kanban",
         projectKey: "KAN",
@@ -187,11 +181,8 @@ describe("ProjectService", () => {
     });
 
     it("skips doc creation when no creatorId available", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
       projectRepositoryMock.findTemplateBySlug.mockResolvedValueOnce(null);
-      projectRepositoryMock.findWorkspaceById.mockResolvedValueOnce({
-        organizationId: "org-1",
-      });
       projectRepositoryMock.createProject.mockResolvedValueOnce({
         id: "proj-3",
         organizationId: "org-1",
@@ -199,7 +190,7 @@ describe("ProjectService", () => {
       });
       prismaMock.user.findFirst.mockResolvedValueOnce(null); // no user found
 
-      const result = await projectService.createProject("ws-1", "org-1", {
+      const result = await projectService.createProject("org-1", "org-1", {
         title: "No Doc Project",
         template: "simple",
         projectKey: "SIM",
@@ -224,7 +215,7 @@ describe("ProjectService", () => {
       projectRepositoryMock.findTemplateBySlug.mockResolvedValueOnce(null);
       await expect(
         projectService.getProjectTemplateBySlug("missing"),
-      ).rejects.toThrow("Project template not found");
+      ).rejects.toThrow("PMProject template not found");
     });
 
     it("returns template", async () => {
@@ -241,7 +232,7 @@ describe("ProjectService", () => {
     it("throws NotFoundException if project not found", async () => {
       projectRepositoryMock.getProjectDetails.mockResolvedValueOnce(null);
       await expect(projectService.getProject("proj-missing")).rejects.toThrow(
-        "Project not found",
+        "PMProject not found",
       );
     });
 
@@ -259,7 +250,7 @@ describe("ProjectService", () => {
       projectRepositoryMock.getProjects.mockResolvedValueOnce([
         { id: "proj-1" },
       ]);
-      const result = await projectService.getProjects("ws-1", true, "user-1");
+      const result = await projectService.getProjects("org-1", true, "user-1");
       expect(result).toHaveLength(1);
     });
 
@@ -307,7 +298,7 @@ describe("ProjectService", () => {
       );
       await expect(
         projectService.restoreProject("proj-missing"),
-      ).rejects.toThrow("Project not found");
+      ).rejects.toThrow("PMProject not found");
     });
 
     it("restores a project", async () => {
@@ -327,7 +318,7 @@ describe("ProjectService", () => {
       );
       await expect(
         projectService.forceDeleteProject("proj-missing"),
-      ).rejects.toThrow("Project not found");
+      ).rejects.toThrow("PMProject not found");
     });
 
     it("force deletes a project", async () => {
@@ -346,26 +337,26 @@ describe("ProjectService", () => {
   describe("addProjectMembers", () => {
     it("throws BadRequestException if userIds is empty", async () => {
       await expect(
-        projectService.addProjectMembers("proj-1", "ws-1", [], "adder-1"),
+        projectService.addProjectMembers("proj-1", "org-1", [], "adder-1"),
       ).rejects.toThrow("User IDs are required");
     });
 
-    it("throws BadRequestException if some users not in workspace", async () => {
-      projectRepositoryMock.findWorkspaceMembers.mockResolvedValueOnce([
+    it("throws BadRequestException if some users not in organization", async () => {
+      projectRepositoryMock.findOrgMembers.mockResolvedValueOnce([
         { userId: "user-1" },
       ]); // 1 found, 2 requested
       await expect(
         projectService.addProjectMembers(
           "proj-1",
-          "ws-1",
+          "org-1",
           ["user-1", "user-2"],
           "adder-1",
         ),
-      ).rejects.toThrow("One or more users are not members of this workspace");
+      ).rejects.toThrow("One or more users are not members of this organization.");
     });
 
     it("adds members and triggers notification", async () => {
-      projectRepositoryMock.findWorkspaceMembers.mockResolvedValueOnce([
+      projectRepositoryMock.findOrgMembers.mockResolvedValueOnce([
         { userId: "user-1" },
         { userId: "user-2" },
       ]);
@@ -378,7 +369,7 @@ describe("ProjectService", () => {
 
       const result = await projectService.addProjectMembers(
         "proj-1",
-        "ws-1",
+        "org-1",
         ["user-1", "user-2"],
         "adder-1",
       );

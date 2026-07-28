@@ -18,8 +18,9 @@ const { getSessionMock, prismaMock, betterAuthHeadersMock } = vi.hoisted(
   () => ({
     getSessionMock: vi.fn(),
     prismaMock: {
-      project: {
+      pMProject: {
         findUnique: vi.fn(),
+        findUniqueWithTrashed: vi.fn(),
       },
     },
     betterAuthHeadersMock: vi.fn().mockReturnValue(new Headers()),
@@ -86,35 +87,33 @@ describe("project-access middleware utilities", () => {
       });
 
       const req: unknown = {};
-      const ctx = await verifyWorkspaceAdmin(req, "ws-1");
+      const ctx = await verifyWorkspaceAdmin(req, "org-1");
 
       expect(ctx).toEqual({ activeOrgId: "org-1", userId: "user-1" });
       expect(rbacService.authorize).toHaveBeenCalledWith(
         "user-1",
-        "workspace:update",
+        "organization:update",
         {
           organizationId: "org-1",
-          workspaceId: "ws-1",
         },
       );
     });
 
-    it("UT-WA-02: returns context if caller is a Workspace Admin (but not Org Admin)", async () => {
+    it("UT-WA-02: returns context if caller is an Org Admin", async () => {
       getSessionMock.mockResolvedValueOnce({
         user: { id: "user-1" },
         session: { activeOrganizationId: "org-1" },
       });
 
       const req: unknown = {};
-      const ctx = await verifyWorkspaceAdmin(req, "ws-1");
+      const ctx = await verifyWorkspaceAdmin(req, "org-1");
 
       expect(ctx).toEqual({ activeOrgId: "org-1", userId: "user-1" });
       expect(rbacService.authorize).toHaveBeenCalledWith(
         "user-1",
-        "workspace:update",
+        "organization:update",
         {
           organizationId: "org-1",
-          workspaceId: "ws-1",
         },
       );
     });
@@ -127,7 +126,7 @@ describe("project-access middleware utilities", () => {
       vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
 
       const req: unknown = {};
-      await expect(verifyWorkspaceAdmin(req, "ws-1")).rejects.toThrow(
+      await expect(verifyWorkspaceAdmin(req, "org-1")).rejects.toThrow(
         ForbiddenException,
       );
     });
@@ -139,7 +138,7 @@ describe("project-access middleware utilities", () => {
         user: { id: "user-1" },
         session: { activeOrganizationId: "org-1" },
       });
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
 
       const req: unknown = {};
       await expect(verifyProjectAccess(req, "proj-1")).rejects.toThrow(
@@ -152,8 +151,8 @@ describe("project-access middleware utilities", () => {
         user: { id: "user-1" },
         session: { activeOrganizationId: "org-1" },
       });
-      const project = { id: "proj-1", workspaceId: "ws-1" };
-      prismaMock.project.findUnique.mockResolvedValueOnce(project);
+      const project = { id: "proj-1", organizationId: "org-1" };
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(project);
 
       const req: unknown = {};
       const ctx = await verifyProjectAccess(req, "proj-1");
@@ -164,19 +163,18 @@ describe("project-access middleware utilities", () => {
         "project:read",
         {
           organizationId: "org-1",
-          workspaceId: "ws-1",
           projectId: "proj-1",
         },
       );
     });
 
-    it("UT-PA-06: returns context if project exists and user is Workspace Admin", async () => {
+    it("UT-PA-06: returns context if project exists and user is Org Admin", async () => {
       getSessionMock.mockResolvedValueOnce({
         user: { id: "user-1" },
         session: { activeOrganizationId: "org-1" },
       });
-      const project = { id: "proj-1", workspaceId: "ws-1" };
-      prismaMock.project.findUnique.mockResolvedValueOnce(project);
+      const project = { id: "proj-1", organizationId: "org-1" };
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(project);
 
       const req: unknown = {};
       const ctx = await verifyProjectAccess(req, "proj-1");
@@ -187,7 +185,6 @@ describe("project-access middleware utilities", () => {
         "project:read",
         {
           organizationId: "org-1",
-          workspaceId: "ws-1",
           projectId: "proj-1",
         },
       );
@@ -198,8 +195,8 @@ describe("project-access middleware utilities", () => {
         user: { id: "user-1" },
         session: { activeOrganizationId: "org-1" },
       });
-      const project = { id: "proj-1", workspaceId: "ws-1" };
-      prismaMock.project.findUnique.mockResolvedValueOnce(project);
+      const project = { id: "proj-1", organizationId: "org-1" };
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(project);
 
       const req: unknown = {};
       const ctx = await verifyProjectAccess(req, "proj-1");
@@ -210,7 +207,6 @@ describe("project-access middleware utilities", () => {
         "project:read",
         {
           organizationId: "org-1",
-          workspaceId: "ws-1",
           projectId: "proj-1",
         },
       );
@@ -221,8 +217,8 @@ describe("project-access middleware utilities", () => {
         user: { id: "user-1" },
         session: { activeOrganizationId: "org-1" },
       });
-      const project = { id: "proj-1", workspaceId: "ws-1" };
-      prismaMock.project.findUnique.mockResolvedValueOnce(project);
+      const project = { id: "proj-1", organizationId: "org-1" };
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(project);
       vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
 
       const req: unknown = {};
@@ -234,20 +230,24 @@ describe("project-access middleware utilities", () => {
 
   describe("verifyProjectAdmin", () => {
     it("UT-PA-09: throws NotFoundException if project is missing", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+      getSessionMock.mockResolvedValueOnce({
+        user: { id: "admin-1" },
+        session: { activeOrganizationId: "org-1" },
+      });
+      prismaMock.pMProject.findUniqueWithTrashed.mockResolvedValueOnce(null);
       const req: unknown = {};
       await expect(verifyProjectAdmin(req, "proj-missing")).rejects.toThrow(
         NotFoundException,
       );
     });
 
-    it("UT-PA-10: verifies project admin permissions using workspace admin utility", async () => {
+    it("UT-PA-10: verifies project admin permissions using org admin utility", async () => {
       getSessionMock.mockResolvedValueOnce({
         user: { id: "admin-1" },
         session: { activeOrganizationId: "org-1" },
       });
-      const project = { id: "proj-1", workspaceId: "ws-1" };
-      prismaMock.project.findUnique.mockResolvedValueOnce(project);
+      const project = { id: "proj-1", organizationId: "org-1" };
+      prismaMock.pMProject.findUniqueWithTrashed.mockResolvedValueOnce(project);
 
       const req: unknown = {};
       const ctx = await verifyProjectAdmin(req, "proj-1");
@@ -258,7 +258,6 @@ describe("project-access middleware utilities", () => {
         "project:update",
         {
           organizationId: "org-1",
-          workspaceId: "ws-1",
           projectId: "proj-1",
         },
       );

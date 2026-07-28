@@ -2,9 +2,9 @@ import { objectiveRepository } from "@/modules/pm/repositories/objective.reposit
 import { NotFoundException } from "@/utils/app-error";
 
 export const objectiveService = {
-  async getObjectives(workspaceId: string, withTrashed = false) {
-    return objectiveRepository.findObjectivesByWorkspace(
-      workspaceId,
+  async getObjectives(organizationId: string, withTrashed = false) {
+    return objectiveRepository.findObjectivesByOrg(
+      organizationId,
       withTrashed,
     );
   },
@@ -22,7 +22,7 @@ export const objectiveService = {
   ) {
     const project = await objectiveRepository.findProjectById(data.projectId);
     if (!project || project.organizationId !== organizationId) {
-      throw new NotFoundException("Project not found in this organization");
+      throw new NotFoundException("PMProject not found in this organization");
     }
 
     return objectiveRepository.createObjective({
@@ -79,7 +79,7 @@ export const objectiveService = {
     if (data.projectId) {
       const project = await objectiveRepository.findProjectById(data.projectId);
       if (!project || project.organizationId !== organizationId) {
-        throw new NotFoundException("Project not found in this organization");
+        throw new NotFoundException("PMProject not found in this organization");
       }
     }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
@@ -14,19 +14,21 @@ const { mockVerifyProjectAccess, mockResolveSession, mockWorkLogService } =
       getProjectWorkLogs: vi.fn(),
       updateWorkLog: vi.fn(),
       deleteWorkLog: vi.fn(),
+      restoreWorkLog: vi.fn(),
+      forceDeleteWorkLog: vi.fn(),
     },
   }));
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
   resolveSession: mockResolveSession,
 }));
 
-vi.mock("../src/app/services/worklog.service", () => ({
+vi.mock("../src/modules/pm/services/worklog.service", () => ({
   workLogService: mockWorkLogService,
 }));
 
-import { workLogController } from "../src/app/http/controllers/worklog.controller";
+import { workLogController } from "../src/modules/pm/controllers/worklog.controller";
 
 import { prismaMock } from "./helpers/db";
 

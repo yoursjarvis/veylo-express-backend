@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { searchService } from "../../src/app/services/search.service";
+import { searchService } from "../../src/modules/core/services/search.service";
 import { prismaMock } from "../helpers/db";
 
 describe("SearchService", () => {
@@ -11,15 +11,14 @@ describe("SearchService", () => {
   describe("globalSearch", () => {
     it("UT-SRH-01: returns empty arrays if query is empty or whitespace", async () => {
       const res1 = await searchService.globalSearch("org-1", "user-1", "");
-      expect(res1).toEqual({ workspaces: [], projects: [], tasks: [] });
+      expect(res1).toEqual({ projects: [], tasks: [] });
 
       const res2 = await searchService.globalSearch("org-1", "user-1", "   ");
-      expect(res2).toEqual({ workspaces: [], projects: [], tasks: [] });
+      expect(res2).toEqual({ projects: [], tasks: [] });
     });
 
     it("UT-SRH-02: performs global query search successfully", async () => {
       prismaMock.$queryRaw
-        .mockResolvedValueOnce([{ id: "w1", name: "Workspace 1" }]) // workspaces
         .mockResolvedValueOnce([{ id: "p1", title: "Project 1" }]) // projects
         .mockResolvedValueOnce([{ id: "t1", title: "Task 1" }]); // tasks
 
@@ -29,9 +28,8 @@ describe("SearchService", () => {
         "testQuery",
       );
 
-      expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(3);
+      expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(2);
       expect(res).toEqual({
-        workspaces: [{ id: "w1", name: "Workspace 1" }],
         projects: [{ id: "p1", title: "Project 1" }],
         tasks: [{ id: "t1", title: "Task 1" }],
       });

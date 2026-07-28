@@ -4,9 +4,9 @@ import { taskRepository } from "@/modules/pm/repositories/task.repository";
 import { NotFoundException } from "@/utils/app-error";
 
 export const checklistTemplateService = {
-  async getTemplates(workspaceId: string) {
+  async getTemplates(organizationId: string) {
     return prisma.checklistTemplate.findMany({
-      where: { workspaceId },
+      where: { organizationId },
       orderBy: { createdAt: "desc" },
     });
   },
@@ -25,7 +25,6 @@ export const checklistTemplateService = {
     name: string;
     description?: string | null;
     items: string[];
-    workspaceId: string;
     organizationId: string;
   }) {
     return prisma.checklistTemplate.create({
@@ -33,7 +32,6 @@ export const checklistTemplateService = {
         name: data.name,
         description: data.description,
         items: data.items,
-        workspaceId: data.workspaceId,
         organizationId: data.organizationId,
       },
     });

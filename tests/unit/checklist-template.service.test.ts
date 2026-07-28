@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { checklistTemplateService } from "../../src/app/services/checklist-template.service";
+import { checklistTemplateService } from "../../src/modules/pm/services/checklist-template.service";
 import { prismaMock } from "../../tests/helpers/db";
 
 const { taskExtrasRepositoryMock } = vi.hoisted(() => ({
@@ -32,14 +32,14 @@ describe("ChecklistTemplateService", () => {
   });
 
   describe("getTemplates", () => {
-    it("returns all templates for a workspace", async () => {
+    it("returns all templates for an organization", async () => {
       prismaMock.checklistTemplate.findMany.mockResolvedValueOnce([
         { id: "t-1", name: "Bug Template" },
       ] as unknown);
 
-      const result = await checklistTemplateService.getTemplates("ws-1");
+      const result = await checklistTemplateService.getTemplates("org-1");
       expect(prismaMock.checklistTemplate.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { workspaceId: "ws-1" } }),
+        expect.objectContaining({ where: { organizationId: "org-1" } }),
       );
       expect(result).toHaveLength(1);
     });
@@ -72,7 +72,6 @@ describe("ChecklistTemplateService", () => {
       const result = await checklistTemplateService.createTemplate({
         name: "Bug Template",
         items: ["Reproduce", "Fix", "Test"],
-        workspaceId: "ws-1",
         organizationId: "org-1",
       });
 

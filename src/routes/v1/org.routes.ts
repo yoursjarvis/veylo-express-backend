@@ -10,14 +10,13 @@ import { orgController } from "@/modules/admin/controllers/org.controller";
 export const orgRoutes = Router();
 
 const extractContext = (req: Request) => ({
-  workspaceId: req.params.workspaceId || req.params.id,
+  organizationId: req.params.organizationId || req.params.id,
   projectId:
     req.params.projectId ||
     (req.baseUrl.includes("projects") ? req.params.id : undefined),
   taskId:
     req.params.taskId ||
     (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-  organizationId: req.params.organizationId,
 });
 
 orgRoutes.post(
@@ -25,6 +24,13 @@ orgRoutes.post(
   requireAuth,
   upload.single("logo"),
   orgController.setupOrganization,
+);
+
+orgRoutes.delete(
+  "/:orgId",
+  requireAuth,
+  requirePermission("org:delete", extractContext),
+  orgController.deleteOrganization,
 );
 
 orgRoutes.post(

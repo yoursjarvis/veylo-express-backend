@@ -43,11 +43,11 @@ export const docService = {
     await this.checkPermission(userId, projectId, "project-doc:create");
 
     // Fetch the project to get organizationId
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
       select: { organizationId: true },
     });
-    if (!project) throw new NotFoundException("Project not found");
+    if (!project) throw new NotFoundException("PMProject not found");
     const organizationId = project.organizationId;
 
     // Generate unique slug
@@ -116,21 +116,7 @@ export const docService = {
 
     await this.checkPermission(userId, doc.projectId, "project-doc:view");
 
-    // Check custom permissions if set
-    const userPerm = doc.permissions.find((p) => p.userId === userId);
-    if (doc.permissions.length > 0 && !userPerm) {
-      // Check if user is project admin or higher to bypass
-      const isProjectAdmin = await rbacService.authorize(
-        userId,
-        "project-doc:manage-permissions",
-        { projectId: doc.projectId },
-      );
-      if (!isProjectAdmin) {
-        throw new ForbiddenException(
-          "You do not have permission to access this document.",
-        );
-      }
-    }
+    // Permissions relation removed from ProjectDoc — no custom per-doc permissions
 
     return doc;
   },
@@ -157,15 +143,7 @@ export const docService = {
 
     await this.checkPermission(userId, doc.projectId, "project-doc:edit");
 
-    // Check custom edit permission
-    if (doc.permissions.length > 0) {
-      const userPerm = doc.permissions.find((p) => p.userId === userId);
-      if (userPerm && userPerm.permission === "view") {
-        throw new ForbiddenException(
-          "You only have read-only access to this document.",
-        );
-      }
-    }
+    // Permissions relation removed from ProjectDoc — no custom per-doc edit restrictions
 
     const updateData: Record<string, unknown> = { ...data, updatedBy: userId };
 

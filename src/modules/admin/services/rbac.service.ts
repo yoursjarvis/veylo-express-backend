@@ -185,7 +185,10 @@ export const rbacService = {
     userId: string;
     roleIds: string[];
     scopeType:
-      "SYSTEM" | "ORGANIZATION" | "WORKSPACE" | "DEPARTMENT" | "PROJECT";
+      | "SYSTEM"
+      | "ORGANIZATION"
+      | "DEPARTMENT"
+      | "PROJECT";
     scopeId: string;
   }) {
     const result = await rbacRepository.assignRolesToUser(data);
@@ -197,7 +200,10 @@ export const rbacService = {
     userId: string;
     roleIds: string[];
     scopeType:
-      "SYSTEM" | "ORGANIZATION" | "WORKSPACE" | "DEPARTMENT" | "PROJECT";
+      | "SYSTEM"
+      | "ORGANIZATION"
+      | "DEPARTMENT"
+      | "PROJECT";
     scopeId: string;
   }) {
     const result = await rbacRepository.removeRolesFromUser(data);
@@ -275,7 +281,6 @@ export const rbacService = {
     requiredPermission: string,
     context: {
       organizationId?: string;
-      workspaceId?: string | null;
       projectId?: string;
       taskId?: string;
     },
@@ -331,7 +336,6 @@ export const rbacService = {
     userId: string,
     context: {
       organizationId?: string;
-      workspaceId?: string;
       projectId?: string;
       taskId?: string;
     },
@@ -388,19 +392,17 @@ async function resolveContextAndCreator(
   userId: string,
   context: {
     organizationId?: string;
-    workspaceId?: string | null;
     projectId?: string;
     taskId?: string;
   },
 ) {
   let resolvedOrgId = context.organizationId;
-  let resolvedWorkspaceId: string | null | undefined = context.workspaceId;
   let resolvedProjectId = context.projectId;
   let resolvedTaskId = context.taskId;
 
   // 1. Resolve hierarchy upwards from taskId
   if (resolvedTaskId) {
-    const task = await prisma.task?.findUnique({
+    const task = await prisma.pMTask?.findUnique({
       where: { id: resolvedTaskId },
       select: { projectId: true, organizationId: true },
     });
@@ -412,28 +414,16 @@ async function resolveContextAndCreator(
 
   // 2. Resolve hierarchy upwards from projectId
   if (resolvedProjectId) {
-    const project = await prisma.project?.findUnique({
+    const project = await prisma.pMProject?.findUnique({
       where: { id: resolvedProjectId },
-      select: { workspaceId: true, organizationId: true },
+      select: { organizationId: true },
     });
     if (project) {
-      resolvedWorkspaceId = project.workspaceId;
       resolvedOrgId = project.organizationId;
     }
   }
 
-  // 3. Resolve hierarchy upwards from workspaceId
-  if (resolvedWorkspaceId && !resolvedOrgId) {
-    const workspace = await prisma.workspace?.findUnique({
-      where: { id: resolvedWorkspaceId },
-      select: { organizationId: true },
-    });
-    if (workspace) {
-      resolvedOrgId = workspace.organizationId;
-    }
-  }
-
-  // 4. Check if the user is the creator (ownerId) of the resolved organization
+  // 3. Check if the user is the creator (ownerId) of the resolved organization
   let isCreator = false;
   if (resolvedOrgId) {
     const org = await prisma.organization?.findUnique({
@@ -445,11 +435,9 @@ async function resolveContextAndCreator(
     }
   }
 
-  // 5. Gather all active scopes
+  // 4. Gather all active scopes
   const scopes: Array<{ type: string; id: string }> = [];
   if (resolvedOrgId) scopes.push({ type: "ORGANIZATION", id: resolvedOrgId });
-  if (resolvedWorkspaceId)
-    scopes.push({ type: "WORKSPACE", id: resolvedWorkspaceId });
   if (resolvedProjectId)
     scopes.push({ type: "PROJECT", id: resolvedProjectId });
 
@@ -463,7 +451,6 @@ async function resolveContextAndCreator(
     isCreator,
     scopes,
     resolvedOrgId,
-    resolvedWorkspaceId,
     resolvedProjectId,
     resolvedTaskId,
   };

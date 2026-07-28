@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
@@ -16,7 +16,13 @@ vi.mock("../src/lib/auth/auth", () => ({
   },
 }));
 
-import { kpiController } from "../src/app/http/controllers/kpi.controller";
+vi.mock("../src/modules/admin/services/rbac.service", () => ({
+  rbacService: {
+    authorize: vi.fn().mockResolvedValue(true),
+  },
+}));
+
+import { kpiController } from "../src/modules/pm/controllers/kpi.controller";
 
 import { prismaMock } from "./helpers/db";
 
@@ -40,28 +46,10 @@ describe("kpiController", () => {
   // getLeaderboard
   // ---------------------------------------------------------------------------
   describe("getLeaderboard", () => {
-    it("throws NotFoundException if workspace not found", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce(null);
-      const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
-        query: {},
-      };
-      const res = createRes();
-
-      await expect(
-        (
-          kpiController.getLeaderboard as (
-            req: unknown,
-            res: unknown,
-          ) => Promise<void>
-        )(req, res),
-      ).rejects.toThrow("Workspace not found");
-    });
-
     it("throws UnauthorizedException if no session", async () => {
       mockGetSession.mockResolvedValueOnce(null);
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {},
       };
       const res = createRes();
@@ -77,11 +65,7 @@ describe("kpiController", () => {
     });
 
     it("returns leaderboard successfully without filters", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
-        id: "ws-123",
-        kpiEnabled: true,
-      });
-      prismaMock.workspaceMember.findMany.mockResolvedValueOnce([
+      prismaMock.userOrganization.findMany.mockResolvedValueOnce([
         { userId: "user-123" },
         { userId: "user-456" },
       ]);
@@ -107,7 +91,7 @@ describe("kpiController", () => {
       ]);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {},
       };
       const res = createRes();
@@ -134,10 +118,6 @@ describe("kpiController", () => {
     });
 
     it("filters leaderboard by projectIds when provided", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
-        id: "ws-123",
-        kpiEnabled: true,
-      });
       prismaMock.projectMember.findMany.mockResolvedValueOnce([
         { userId: "user-123" },
       ]);
@@ -154,7 +134,7 @@ describe("kpiController", () => {
       ]);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: { projectIds: ["proj-1"] },
       };
       const res = createRes();
@@ -185,7 +165,7 @@ describe("kpiController", () => {
       prismaMock.kpiLedgerEntry.count.mockResolvedValueOnce(1);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: { page: "1", limit: "10" },
       };
       const res = createRes();
@@ -218,7 +198,7 @@ describe("kpiController", () => {
       prismaMock.kpiLedgerEntry.count.mockResolvedValueOnce(0);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: { page: "1", limit: "10", userId: "user-456" },
       };
       const res = createRes();
@@ -242,7 +222,7 @@ describe("kpiController", () => {
       prismaMock.kpiLedgerEntry.count.mockResolvedValueOnce(0);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: { page: "1", limit: "10", projectIds: ["proj-1"] },
       };
       const res = createRes();
@@ -268,7 +248,7 @@ describe("kpiController", () => {
       prismaMock.kpiLedgerEntry.count.mockResolvedValueOnce(0);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {
           page: "1",
           limit: "10",
@@ -300,7 +280,7 @@ describe("kpiController", () => {
     it("throws UnauthorizedException if no session", async () => {
       mockGetSession.mockResolvedValueOnce(null);
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {},
       };
       const res = createRes();
@@ -321,7 +301,7 @@ describe("kpiController", () => {
   // ---------------------------------------------------------------------------
   describe("getUserStats", () => {
     it("returns stats for a user successfully", async () => {
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         userId: "user-123",
       });
       (
@@ -341,7 +321,7 @@ describe("kpiController", () => {
       ]);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: { userId: "user-123" },
       };
       const res = createRes();
@@ -366,11 +346,11 @@ describe("kpiController", () => {
       );
     });
 
-    it("throws NotFoundException if user is not a workspace member", async () => {
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce(null);
+    it("throws NotFoundException if user is not an organization member", async () => {
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce(null);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: { userId: "user-999" },
       };
       const res = createRes();
@@ -382,11 +362,11 @@ describe("kpiController", () => {
             res: unknown,
           ) => Promise<void>
         )(req, res),
-      ).rejects.toThrow("Workspace member not found");
+      ).rejects.toThrow("Organization member not found");
     });
 
     it("falls back to session user id if userId query param is not provided", async () => {
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         userId: "user-123",
       });
       (
@@ -400,7 +380,7 @@ describe("kpiController", () => {
       prismaMock.kpiLedgerEntry.findMany.mockResolvedValueOnce([]);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {},
       };
       const res = createRes();
@@ -412,9 +392,9 @@ describe("kpiController", () => {
         ) => Promise<void>
       )(req, res);
 
-      expect(prismaMock.workspaceMember.findFirst).toHaveBeenCalledWith(
+      expect(prismaMock.userOrganization.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { workspaceId: "ws-123", userId: "user-123" },
+          where: { organizationId: "org-123", userId: "user-123" },
         }),
       );
     });
@@ -431,7 +411,7 @@ describe("kpiController", () => {
       ]);
 
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {},
       };
       const res = createRes();
@@ -457,7 +437,7 @@ describe("kpiController", () => {
     it("throws UnauthorizedException if no session", async () => {
       mockGetSession.mockResolvedValueOnce(null);
       const req: Record<string, unknown> = {
-        params: { id: "ws-123" },
+        params: { id: "org-123" },
         query: {},
       };
       const res = createRes();

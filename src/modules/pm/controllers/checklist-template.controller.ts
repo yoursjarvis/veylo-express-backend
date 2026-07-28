@@ -12,20 +12,20 @@ import { ForbiddenException, NotFoundException } from "@/utils/app-error";
 
 export const checklistTemplateController = {
   getTemplates: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.query.workspaceId as string;
-    if (!workspaceId) {
+    const organizationId = req.query.organizationId as string;
+    if (!organizationId) {
       return res
         .status(400)
-        .json({ success: false, message: "workspaceId is required" });
+        .json({ success: false, message: "organizationId is required" });
     }
 
     const { userId } = await resolveSession(req);
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { organizationId: true },
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
     });
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
+    if (!organization) {
+      throw new NotFoundException("Organization not found");
     }
 
     const { rbacService } = await import("@/modules/admin/services/rbac.service");
@@ -33,8 +33,7 @@ export const checklistTemplateController = {
       userId,
       "checklist-template:read",
       {
-        organizationId: workspace.organizationId,
-        workspaceId,
+        organizationId,
       },
     );
 
@@ -44,7 +43,7 @@ export const checklistTemplateController = {
       );
     }
 
-    const templates = await checklistTemplateService.getTemplates(workspaceId);
+    const templates = await checklistTemplateService.getTemplates(organizationId);
     return res.status(200).json({ success: true, data: templates });
   }),
 
@@ -58,7 +57,6 @@ export const checklistTemplateController = {
       "checklist-template:create",
       {
         organizationId: validated.organizationId,
-        workspaceId: validated.workspaceId,
       },
     );
 
@@ -93,7 +91,6 @@ export const checklistTemplateController = {
       "checklist-template:update",
       {
         organizationId: templateRecord.organizationId,
-        workspaceId: templateRecord.workspaceId,
       },
     );
 
@@ -132,7 +129,6 @@ export const checklistTemplateController = {
       "checklist-template:delete",
       {
         organizationId: templateRecord.organizationId,
-        workspaceId: templateRecord.workspaceId,
       },
     );
 
@@ -159,7 +155,7 @@ export const checklistTemplateController = {
     }
 
     const { userId } = await resolveSession(req);
-    const parentTask = await prisma.task.findUnique({
+    const parentTask = await prisma.pMTask.findUnique({
       where: { id: taskId },
       select: { projectId: true, organizationId: true },
     });

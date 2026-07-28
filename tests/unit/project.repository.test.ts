@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 
 import { projectRepository } from "@/modules/pm/repositories/project.repository";
 
@@ -21,45 +21,36 @@ describe("ProjectRepository", () => {
     expect(await projectRepository.getTemplates()).toHaveLength(1);
   });
 
-  it("should find workspace by id", async () => {
-    prismaMock.workspace.findUnique.mockResolvedValueOnce({
-      organizationId: "org-1",
-    });
-    const result = await projectRepository.findWorkspaceById("ws-1");
-    expect(prismaMock.workspace.findUnique).toHaveBeenCalled();
-    expect(result?.organizationId).toBe("org-1");
-  });
-
   it("should create project with vault, statuses, and custom fields", async () => {
     const data = {
-      title: "Project 1",
+      title: "PMProject 1",
       projectKey: "P1",
       template: "kanban",
       teamMode: "standard",
-      workspaceId: "ws-1",
       organizationId: "org-1",
     };
     const statuses = [{ name: "Todo", category: "todo", order: 0 }];
     const customFields = [{ name: "Priority", type: "text" }];
 
-    prismaMock.project.create.mockResolvedValueOnce({ id: "proj-1" });
+    prismaMock.pMProject.create.mockResolvedValueOnce({ id: "proj-1" });
     const result = await projectRepository.createProject(
       data,
       statuses,
       customFields,
     );
-    expect(prismaMock.project.create).toHaveBeenCalled();
+    expect(prismaMock.pMProject.create).toHaveBeenCalled();
     expect(result).toEqual({ id: "proj-1" });
   });
 
   it("should get projects (with/without see all permissions)", async () => {
-    prismaMock.project.findMany.mockResolvedValue([{ id: "proj-1" }]);
+    prismaMock.pMProject.findMany.mockResolvedValue([{ id: "proj-1" }]);
+    prismaMock.pMProject.findManyWithTrashed.mockResolvedValue([{ id: "proj-1" }]);
 
     expect(
-      await projectRepository.getProjects("ws-1", true, "user-1"),
+      await projectRepository.getProjects("org-1", true, "user-1"),
     ).toHaveLength(1);
     expect(
-      await projectRepository.getProjects("ws-1", false, "user-1"),
+      await projectRepository.getProjects("org-1", false, "user-1"),
     ).toHaveLength(1);
     expect(
       await projectRepository.getOrgProjects("org-1", true, "user-1"),
@@ -70,12 +61,12 @@ describe("ProjectRepository", () => {
   });
 
   it("should get project details, update, delete project, and get project members", async () => {
-    prismaMock.project.findUnique.mockResolvedValueOnce({ id: "proj-1" });
-    prismaMock.project.update.mockResolvedValueOnce({
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({ id: "proj-1" });
+    prismaMock.pMProject.update.mockResolvedValueOnce({
       id: "proj-1",
       title: "Updated",
     });
-    prismaMock.project.delete.mockResolvedValueOnce({ id: "proj-1" });
+    prismaMock.pMProject.delete.mockResolvedValueOnce({ id: "proj-1" });
     prismaMock.projectMember.findMany.mockResolvedValueOnce([{ id: "pm-1" }]);
 
     expect(await projectRepository.getProjectDetails("proj-1")).toEqual({
@@ -92,26 +83,26 @@ describe("ProjectRepository", () => {
     ]);
   });
 
-  it("should find workspace members", async () => {
-    prismaMock.workspaceMember.findMany.mockResolvedValueOnce([{ id: "wm-1" }]);
-    const result = await projectRepository.findWorkspaceMembers("ws-1", [
+  it("should find organization members", async () => {
+    prismaMock.member.findMany.mockResolvedValueOnce([{ id: "wm-1" }]);
+    const result = await projectRepository.findOrgMembers("org-1", [
       "user-1",
     ]);
     expect(result).toHaveLength(1);
   });
 
   it("should upsert and delete project member", async () => {
-    // Case 1: Project not found
-    prismaMock.project.findUnique.mockResolvedValue(null);
+    // Case 1: PMProject not found
+    prismaMock.pMProject.findUnique.mockResolvedValue(null);
     await expect(
       projectRepository.upsertProjectMember("proj-1", "user-1"),
-    ).rejects.toThrow("Project not found");
+    ).rejects.toThrow("PMProject not found");
     await expect(
       projectRepository.deleteProjectMember("proj-1", "user-1"),
-    ).rejects.toThrow("Project not found");
+    ).rejects.toThrow("PMProject not found");
 
-    // Case 2: Project exists
-    prismaMock.project.findUnique.mockResolvedValue({
+    // Case 2: PMProject exists
+    prismaMock.pMProject.findUnique.mockResolvedValue({
       organizationId: "org-1",
     });
     prismaMock.projectMember.upsert.mockResolvedValueOnce({ id: "pm-1" });
@@ -127,7 +118,7 @@ describe("ProjectRepository", () => {
 
   it("should manage project vault (find, create, findService, createService, deleteService)", async () => {
     prismaMock.vault.findUnique.mockResolvedValueOnce({ id: "vault-1" });
-    prismaMock.project.findUnique.mockResolvedValueOnce({
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({
       organizationId: "org-1",
     });
     prismaMock.vault.create.mockResolvedValueOnce({ id: "vault-1" });
@@ -158,9 +149,9 @@ describe("ProjectRepository", () => {
   });
 
   it("should throw errors when vault not found for service creation", async () => {
-    prismaMock.project.findUnique.mockResolvedValueOnce(null);
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
     await expect(projectRepository.createVault("proj-1")).rejects.toThrow(
-      "Project not found",
+      "PMProject not found",
     );
 
     prismaMock.vault.findUnique.mockResolvedValueOnce(null);
@@ -213,7 +204,7 @@ describe("ProjectRepository", () => {
     prismaMock.automationRule.findUnique.mockResolvedValueOnce({
       id: "rule-1",
     });
-    prismaMock.project.findUnique.mockResolvedValueOnce({
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({
       organizationId: "org-1",
     });
     prismaMock.automationRule.create.mockResolvedValueOnce({ id: "rule-1" });
@@ -244,22 +235,22 @@ describe("ProjectRepository", () => {
   });
 
   it("should throw error if project not found during automation rule creation", async () => {
-    prismaMock.project.findUnique.mockResolvedValueOnce(null);
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
     await expect(
       projectRepository.createAutomationRule("proj-1", {
         name: "R1",
         trigger: "T",
         action: "A",
       }),
-    ).rejects.toThrow("Project not found");
+    ).rejects.toThrow("PMProject not found");
   });
 
   it("should cover soft delete, restore, and forceDelete methods for project, vaultService, vaultItem, and automationRule", async () => {
-    prismaMock.project.findUniqueWithTrashed.mockResolvedValue({
+    prismaMock.pMProject.findUniqueWithTrashed.mockResolvedValue({
       id: "proj-1",
     });
-    prismaMock.project.restore.mockResolvedValue({ id: "proj-1" });
-    prismaMock.project.forceDelete.mockResolvedValue({ id: "proj-1" });
+    prismaMock.pMProject.restore.mockResolvedValue({ id: "proj-1" });
+    prismaMock.pMProject.forceDelete.mockResolvedValue({ id: "proj-1" });
 
     prismaMock.vaultService.findUniqueWithTrashed.mockResolvedValue({
       id: "service-1",

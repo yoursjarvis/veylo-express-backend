@@ -1,6 +1,7 @@
 import type { Request } from "express";
 
-import { auditLogWriteQueue } from "@/core/queues/audit-log.queue";
+import { kafkaClient } from "@/lib/kafka/kafka.client";
+import { KAFKA_TOPICS } from "@/lib/kafka/kafka.topics";
 import prisma from "@/lib/prisma";
 import { notificationService } from "@/modules/core/services/notification.service";
 
@@ -17,7 +18,6 @@ export interface AuditLogFilters {
 }
 
 export interface AuditLogWritePayload {
-  workspaceId?: string | null;
   organizationId: string;
   userId: string;
   action: string;
@@ -35,7 +35,6 @@ export const auditLogService = {
    * Log an administrative action in the immutable audit log ledger.
    */
   async log(data: {
-    workspaceId?: string | null;
     organizationId: string;
     userId: string;
     action: string;
@@ -54,28 +53,20 @@ export const auditLogService = {
         ? data.req.headers["user-agent"] || null
         : null;
 
-      await auditLogWriteQueue.add(
-        "write-log",
-        {
-          workspaceId: data.workspaceId ?? null,
-          organizationId: data.organizationId,
-          userId: data.userId,
-          action: data.action,
-          entityType: data.entityType,
-          entityId: data.entityId ?? null,
-          entityName: data.entityName ?? null,
-          description: data.description,
-          metadata: data.metadata ?? undefined,
-          ipAddress,
-          userAgent,
-        },
-        {
-          removeOnComplete: true,
-          removeOnFail: false,
-        },
-      );
+      await kafkaClient.publish(KAFKA_TOPICS.AUDIT_LOGS, {
+        organizationId: data.organizationId,
+        userId: data.userId,
+        action: data.action,
+        entityType: data.entityType,
+        entityId: data.entityId ?? null,
+        entityName: data.entityName ?? null,
+        description: data.description,
+        metadata: data.metadata ?? undefined,
+        ipAddress,
+        userAgent,
+      });
     } catch (error) {
-      console.error("[AUDIT LOG ERROR] Failed to enqueue audit log:", error);
+      console.error("[AUDIT LOG ERROR] Failed to publish audit log to Kafka:", error);
     }
   },
 
@@ -83,17 +74,15 @@ export const auditLogService = {
    * Build Prisma query where clause based on comprehensive filters.
    */
   buildWhereClause(
-    context: string | { workspaceId?: string; organizationId?: string },
+    context: string | { organizationId?: string },
     filters: AuditLogFilters,
   ) {
     const where: Record<string, unknown> = {};
 
     if (typeof context === "string") {
-      where.workspaceId = context;
+      where.organizationId = context;
     } else {
-      if (context.workspaceId) {
-        where.workspaceId = context.workspaceId;
-      } else if (context.organizationId) {
+      if (context.organizationId) {
         where.organizationId = context.organizationId;
       }
     }
@@ -148,7 +137,7 @@ export const auditLogService = {
    * Fetch paginated audit logs with robust filtering.
    */
   async getLogs(
-    context: string | { workspaceId?: string; organizationId?: string },
+    context: string | { organizationId?: string },
     filters: AuditLogFilters,
   ) {
     const page = Math.max(1, Number(filters.page || 1));
@@ -196,7 +185,6 @@ export const auditLogService = {
    * Queue background job to export audit logs to CSV.
    */
   async queueExport(
-    workspaceId: string | undefined,
     organizationId: string,
     userId: string,
     filters: AuditLogFilters,
@@ -205,7 +193,6 @@ export const auditLogService = {
     const job = await auditLogQueue.add(
       "export-csv",
       {
-        workspaceId,
         organizationId,
         userId,
         filters,
@@ -227,41 +214,20 @@ export const auditLogService = {
     };
   },
 
-  /**
-   * Process background writing of audit logs.
-   */
-  async processWriteJob(data: AuditLogWritePayload): Promise<void> {
-    await prisma.auditLog.create({
-      data: {
-        workspaceId: data.workspaceId ?? null,
-        organizationId: data.organizationId,
-        userId: data.userId,
-        action: data.action,
-        entityType: data.entityType,
-        entityId: data.entityId ?? null,
-        entityName: data.entityName ?? null,
-        description: data.description,
-        metadata: data.metadata ?? undefined,
-        ipAddress: data.ipAddress ?? null,
-        userAgent: data.userAgent ?? null,
-      },
-    });
-  },
 
   /**
    * Actual worker implementation for generating CSV, saving, emailing, and notifying.
    */
   async processExportJob(jobData: {
-    workspaceId?: string;
     organizationId: string;
     userId: string;
     filters: AuditLogFilters;
   }): Promise<void> {
-    const { workspaceId, organizationId, userId, filters } = jobData;
+    const { organizationId, userId, filters } = jobData;
 
     // Fetch all logs matching the query (no limit)
     const where = this.buildWhereClause(
-      { workspaceId, organizationId },
+      { organizationId },
       filters,
     );
     const logs = await prisma.auditLog.findMany({
@@ -331,9 +297,7 @@ export const auditLogService = {
 
     // Save to storage
     const { storage } = await import("@/core/storage");
-    const contextLabel = workspaceId
-      ? `workspace-${workspaceId}`
-      : `org-${organizationId}`;
+    const contextLabel = `org-${organizationId}`;
     const filename = `exports/audit-logs-${contextLabel}-${Date.now()}.csv`;
     await storage.put(filename, csvContent);
     const downloadUrl = storage.url(filename);
@@ -349,7 +313,7 @@ export const auditLogService = {
     }
 
     const title = "Audit Logs Export Complete";
-    const contextText = workspaceId ? "workspace" : "organization";
+    const contextText = "organization";
     const message = `Your requested audit logs CSV export for ${contextText} has completed. You can download it here: ${downloadUrl}`;
 
     // Send email notification

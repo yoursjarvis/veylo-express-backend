@@ -10,11 +10,11 @@ import { ok } from "@/utils/http-response";
 
 async function checkKpiAccess(
   userId: string,
-  workspaceId: string,
+  organizationId: string,
   isAdminRoute = false,
 ) {
   const hasAdmin = await rbacService.authorize(userId, "kpi:view-admin", {
-    workspaceId,
+    organizationId,
   });
   if (isAdminRoute && !hasAdmin) {
     throw new UnauthorizedException(
@@ -23,7 +23,7 @@ async function checkKpiAccess(
   }
   if (!isAdminRoute) {
     const hasMember = await rbacService.authorize(userId, "kpi:view-member", {
-      workspaceId,
+      organizationId,
     });
     if (!hasAdmin && !hasMember) {
       throw new UnauthorizedException(
@@ -35,7 +35,7 @@ async function checkKpiAccess(
 
 export const kpiController = {
   getLeaderboard: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
     const session = await auth.api.getSession({
       headers: betterAuthHeaders(req),
     });
@@ -44,16 +44,10 @@ export const kpiController = {
       throw new UnauthorizedException();
     }
 
-    await checkKpiAccess(session.user.id, workspaceId);
+    await checkKpiAccess(session.user.id, organizationId);
 
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { kpiEnabled: true },
-    });
-
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
-    }
+    // KPI is always enabled at org level; no workspace lookup needed
+    const kpiEnabled = true;
 
     // Parse optional filters
     const projectIdsParam = req.query.projectIds;
@@ -72,7 +66,7 @@ export const kpiController = {
     let memberUserIds: string[];
 
     if (projectIds.length > 0) {
-      // Only include members of the specified projects who are also workspace members
+      // Only include members of the specified projects who are also organization members
       const projectMembers = await prisma.projectMember.findMany({
         where: { projectId: { in: projectIds } },
         select: { userId: true },
@@ -80,12 +74,12 @@ export const kpiController = {
       });
       memberUserIds = projectMembers.map((pm) => pm.userId);
     } else {
-      // All workspace members
-      const workspaceMembers = await prisma.workspaceMember.findMany({
-        where: { workspaceId },
+      // All org members
+      const orgMembers = await prisma.userOrganization.findMany({
+        where: { organizationId },
         select: { userId: true },
       });
-      memberUserIds = workspaceMembers.map((m) => m.userId);
+      memberUserIds = orgMembers.map((m) => m.userId);
     }
 
     // Build the date filter for ledger entries
@@ -97,7 +91,7 @@ export const kpiController = {
     const points = await prisma.kpiLedgerEntry.groupBy({
       by: ["userId"],
       where: {
-        workspaceId,
+        organizationId,
         userId: { in: memberUserIds },
         ...(projectIds.length > 0
           ? {
@@ -133,13 +127,13 @@ export const kpiController = {
       .sort((a, b) => b.totalPoints - a.totalPoints);
 
     return ok(res, "Leaderboard fetched successfully", {
-      kpiEnabled: workspace.kpiEnabled,
+      kpiEnabled,
       leaderboard,
     });
   }),
 
   getTransactions: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
     const session = await auth.api.getSession({
       headers: betterAuthHeaders(req),
     });
@@ -148,7 +142,7 @@ export const kpiController = {
       throw new UnauthorizedException();
     }
 
-    await checkKpiAccess(session.user.id, workspaceId);
+    await checkKpiAccess(session.user.id, organizationId);
 
     const userIdFilter = req.query.userId as string | undefined;
     const page = parseInt(req.query.page as string) || 1;
@@ -173,7 +167,7 @@ export const kpiController = {
     if (endDate) createdAtFilter.lte = endDate;
 
     const whereClause = {
-      workspaceId,
+      organizationId,
       ...(userIdFilter ? { userId: userIdFilter } : {}),
       ...(projectIds.length > 0
         ? {
@@ -189,7 +183,6 @@ export const kpiController = {
       prisma.kpiLedgerEntry.findMany({
         where: whereClause,
         include: {
-          user: { select: { id: true, name: true, image: true, email: true } },
           task: {
             select: {
               id: true,
@@ -220,7 +213,7 @@ export const kpiController = {
   }),
 
   getUserStats: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
     const session = await auth.api.getSession({
       headers: betterAuthHeaders(req),
     });
@@ -229,22 +222,22 @@ export const kpiController = {
       throw new UnauthorizedException();
     }
 
-    await checkKpiAccess(session.user.id, workspaceId);
+    await checkKpiAccess(session.user.id, organizationId);
 
     const userId = (req.query.userId as string) || session.user.id;
 
-    // Check if user is workspace member
-    const member = await prisma.workspaceMember.findFirst({
-      where: { workspaceId, userId },
+    // Check if user is org member
+    const member = await prisma.userOrganization.findFirst({
+      where: { organizationId, userId },
     });
 
     if (!member) {
-      throw new NotFoundException("Workspace member not found");
+      throw new NotFoundException("Organization member not found");
     }
 
     // 1. Total points
     const pointsSum = await prisma.kpiLedgerEntry.aggregate({
-      where: { workspaceId, userId },
+      where: { organizationId, userId },
       _sum: { points: true },
     });
     const totalPoints = pointsSum._sum.points ?? 0;
@@ -252,7 +245,7 @@ export const kpiController = {
     // 2. Rank calculation
     const allPoints = await prisma.kpiLedgerEntry.groupBy({
       by: ["userId"],
-      where: { workspaceId },
+      where: { organizationId },
       _sum: { points: true },
     });
 
@@ -269,7 +262,7 @@ export const kpiController = {
 
     const recentEntries = await prisma.kpiLedgerEntry.findMany({
       where: {
-        workspaceId,
+        organizationId,
         userId,
         createdAt: { gte: fourWeeksAgo },
       },
@@ -290,19 +283,9 @@ export const kpiController = {
       }
     });
 
-    // 4. Check if the requesting user is an admin / owner in this workspace scope
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { organizationId: true },
-    });
-    const isAdminOrOwner = workspace
-      ? await rbacService
-          .authorize(session.user.id, "member:read", {
-            workspaceId,
-            organizationId: workspace.organizationId,
-          })
-          .catch(() => false)
-      : false;
+    const isAdminOrOwner = await rbacService
+      .authorize(session.user.id, "member:read", { organizationId })
+      .catch(() => false);
 
     return ok(res, "User KPI stats fetched successfully", {
       userId,
@@ -314,7 +297,7 @@ export const kpiController = {
   }),
 
   getAccessibleProjects: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
     const session = await auth.api.getSession({
       headers: betterAuthHeaders(req),
     });
@@ -323,13 +306,13 @@ export const kpiController = {
       throw new UnauthorizedException();
     }
 
-    await checkKpiAccess(session.user.id, workspaceId);
+    await checkKpiAccess(session.user.id, organizationId);
 
-    // Return only projects in this workspace where the current user is a member
+    // Return only projects in this org where the current user is a member
     const projectMembers = await prisma.projectMember.findMany({
       where: {
         userId: session.user.id,
-        project: { workspaceId },
+        organizationId,
       },
       select: {
         project: {
@@ -344,7 +327,7 @@ export const kpiController = {
   }),
 
   getAllProjects: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
     const session = await auth.api.getSession({
       headers: betterAuthHeaders(req),
     });
@@ -353,15 +336,15 @@ export const kpiController = {
       throw new UnauthorizedException();
     }
 
-    await checkKpiAccess(session.user.id, workspaceId, true);
+    await checkKpiAccess(session.user.id, organizationId, true);
 
-    // Admins/owners can see all projects in the workspace for filtering
-    const projects = await prisma.project.findMany({
-      where: { workspaceId },
+    // Admins/owners can see all projects in the organization for filtering
+    const projects = await prisma.pMProject.findMany({
+      where: { organizationId },
       select: { id: true, title: true },
       orderBy: { title: "asc" },
     });
 
-    return ok(res, "All workspace projects fetched successfully", projects);
+    return ok(res, "All organization projects fetched successfully", projects);
   }),
 };

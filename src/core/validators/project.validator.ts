@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 export const projectCreateSchema = z.object({
-  title: z.string().min(2, "Project title must be at least 2 characters long"),
+  title: z.string().min(2, "PMProject title must be at least 2 characters long"),
   projectKey: z
     .string()
     .trim()
     .toUpperCase()
-    .min(2, "Project Key must be at least 2 characters")
-    .max(10, "Project Key must be at most 10 characters")
+    .min(2, "PMProject Key must be at least 2 characters")
+    .max(10, "PMProject Key must be at most 10 characters")
     .regex(
       /^[A-Z]+$/,
-      "Project Key must contain only letters A-Z (no spaces, numbers, or special characters)",
+      "PMProject Key must contain only letters A-Z (no spaces, numbers, or special characters)",
     ),
   description: z.string().optional(),
   icon: z.string().optional(),
@@ -21,7 +21,7 @@ export const projectCreateSchema = z.object({
 export const projectUpdateSchema = z.object({
   title: z
     .string()
-    .min(2, "Project title must be at least 2 characters long")
+    .min(2, "PMProject title must be at least 2 characters long")
     .optional(),
   description: z.string().optional(),
   icon: z.string().optional(),

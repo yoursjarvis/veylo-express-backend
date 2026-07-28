@@ -41,7 +41,6 @@ export const epicRepository = {
         tasks: {
           include: {
             status: true,
-            assignee: { select: { id: true, name: true, image: true } },
           },
         },
       },

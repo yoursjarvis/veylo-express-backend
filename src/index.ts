@@ -9,6 +9,23 @@ import "@/monitoring/tracing";
 import { webSocketManager } from "@/core/notification";
 import { logger } from "@/lib/logger";
 import { config } from "@/utils/config";
+import { kafkaClient } from "@/lib/kafka/kafka.client";
+import { registerKafkaConsumers } from "@/lib/kafka/kafka.consumers";
+import { ensureKafkaTopics } from "@/lib/kafka/kafka.admin";
+import { auditLogKafkaConsumer } from "@/lib/kafka/kafka.audit-consumer";
+
+// Bootstrap Kafka Connection
+registerKafkaConsumers();
+ensureKafkaTopics()
+  .then(() => kafkaClient.connectProducer())
+  .then(() => Promise.all([
+    kafkaClient.startConsumer(),
+    auditLogKafkaConsumer.start(),
+  ]))
+  .catch((error) => {
+    logger.error({ error }, "Error starting Kafka services");
+  });
+
 
 process.on("unhandledRejection", (reason) => {
   logger.error({ reason }, "Unhandled Rejection");

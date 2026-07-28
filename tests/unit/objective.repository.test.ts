@@ -5,22 +5,22 @@ import { objectiveRepository } from "@/modules/pm/repositories/objective.reposit
 import { prismaMock } from "../../tests/helpers/db";
 
 describe("ObjectiveRepository", () => {
-  it("should find objectives by workspace (with/without trashed)", async () => {
+  it("should find objectives by org (with/without trashed)", async () => {
     prismaMock.objective.findMany.mockResolvedValueOnce([{ id: "obj-1" }]);
     prismaMock.objective.findManyWithTrashed.mockResolvedValueOnce([
       { id: "obj-1" },
       { id: "obj-2" },
     ]);
 
-    const res1 = await objectiveRepository.findObjectivesByWorkspace(
-      "ws-1",
+    const res1 = await objectiveRepository.findObjectivesByOrg(
+      "org-1",
       false,
     );
     expect(prismaMock.objective.findMany).toHaveBeenCalled();
     expect(res1).toHaveLength(1);
 
-    const res2 = await objectiveRepository.findObjectivesByWorkspace(
-      "ws-1",
+    const res2 = await objectiveRepository.findObjectivesByOrg(
+      "org-1",
       true,
     );
     expect(prismaMock.objective.findManyWithTrashed).toHaveBeenCalled();
@@ -28,9 +28,9 @@ describe("ObjectiveRepository", () => {
   });
 
   it("should find project by id", async () => {
-    prismaMock.project.findUnique.mockResolvedValueOnce({ id: "proj-1" });
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({ id: "proj-1" });
     const result = await objectiveRepository.findProjectById("proj-1");
-    expect(prismaMock.project.findUnique).toHaveBeenCalledWith({
+    expect(prismaMock.pMProject.findUnique).toHaveBeenCalledWith({
       where: { id: "proj-1" },
     });
     expect(result?.id).toBe("proj-1");

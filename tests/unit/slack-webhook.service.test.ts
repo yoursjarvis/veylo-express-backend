@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { slackWebhookService } from "../../src/app/services/slack-webhook.service";
+import { slackWebhookService } from "@/modules/pm/services/slack-webhook.service";
 
 const { slackWebhookRepositoryMock } = vi.hoisted(() => ({
   slackWebhookRepositoryMock: {

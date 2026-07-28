@@ -26,21 +26,22 @@ vi.mock("../../src/app/http/middlewares/rate-limit.middleware", () => ({
   rateLimit: () => (req: unknown, res: unknown, next: unknown) => next(),
 }));
 
-const { mockWorkspaceAdmin, mockVerifyProjectAccess, mockVerifyProjectAdmin } =
+const { mockOrgAdmin, mockVerifyProjectAccess, mockVerifyProjectAdmin } =
   vi.hoisted(() => ({
-    mockWorkspaceAdmin: vi
+    mockOrgAdmin: vi
       .fn()
       .mockResolvedValue({ userId: "user-123", activeOrgId: "org-123" }),
     mockVerifyProjectAccess: vi.fn().mockResolvedValue(undefined),
     mockVerifyProjectAdmin: vi.fn().mockResolvedValue({
-      project: { id: "proj-123", workspaceId: "ws-123" },
+      project: { id: "proj-123", organizationId: "org-123" },
     }),
   }));
 
-vi.mock("../../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
   verifyProjectAdmin: mockVerifyProjectAdmin,
-  verifyWorkspaceAdmin: mockWorkspaceAdmin,
+  verifyOrgAdmin: mockOrgAdmin,
+  verifyWorkspaceAdmin: mockOrgAdmin,
   resolveSession: vi
     .fn()
     .mockResolvedValue({ activeOrgId: "org-123", userId: "user-123" }),
@@ -55,7 +56,7 @@ import { setMockUser } from "../helpers/auth";
 import { prismaMock } from "../helpers/db";
 import { createUser, createProject } from "../helpers/factories";
 
-describe("Project API Endpoint Integration Tests (/api/v1/projects)", () => {
+describe("PMProject API Endpoint Integration Tests (/api/v1/projects)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setMockUser(createUser({ id: "user-123", email: "user@example.com" }));
@@ -75,18 +76,18 @@ describe("Project API Endpoint Integration Tests (/api/v1/projects)", () => {
     });
   });
 
-  describe("POST /api/v1/workspaces/:workspaceId/projects", () => {
+  describe("POST /api/v1/organizations/:organizationId/projects", () => {
     it("creates project successfully", async () => {
       prismaMock.projectTemplate.findUnique.mockResolvedValueOnce(null); // fallback
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
-        organizationId: "org-123",
+      prismaMock.organization.findUnique.mockResolvedValueOnce({
+        id: "org-123",
       });
 
       const created = createProject({ id: "proj-123", title: "New Project" });
-      prismaMock.project.create.mockResolvedValueOnce(created);
+      prismaMock.pMProject.create.mockResolvedValueOnce(created);
 
       const res = await request(app)
-        .post("/api/v1/workspaces/ws-123/projects")
+        .post("/api/v1/organizations/org-123/projects")
         .send({ title: "New Project", template: "simple", projectKey: "NP" });
 
       expect(res.status).toBe(200);

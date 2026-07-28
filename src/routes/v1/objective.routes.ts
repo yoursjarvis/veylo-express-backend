@@ -7,18 +7,17 @@ import { objectiveController } from "@/modules/pm/controllers/objective.controll
 export const objectiveRoutes = Router();
 
 const extractContext = (req: Request) => ({
-  workspaceId: req.params.workspaceId || req.params.id,
+  organizationId: req.params.organizationId || req.params.id,
   projectId:
     req.params.projectId ||
     (req.baseUrl.includes("projects") ? req.params.id : undefined),
   taskId:
     req.params.taskId ||
     (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-  organizationId: req.params.organizationId,
 });
 
 objectiveRoutes.get(
-  "/workspaces/:workspaceId/objectives",
+  "/organizations/:organizationId/objectives",
   requireAuth,
   requirePermission("goal-okrs:read", extractContext),
   objectiveController.getObjectives,

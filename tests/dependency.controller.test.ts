@@ -1,30 +1,34 @@
 import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
-const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => ({
-  mockVerifyProjectAccess: vi.fn().mockResolvedValue({ userId: "user-123" }),
-  prismaMock: {
-    task: {
-      findUnique: vi.fn(),
+const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => {
+  const taskMockObj = {
+    findUnique: vi.fn(),
+  };
+  return {
+    mockVerifyProjectAccess: vi.fn().mockResolvedValue({ userId: "user-123" }),
+    prismaMock: {
+      task: taskMockObj,
+      pMTask: taskMockObj,
+      taskDependency: {
+        findMany: vi.fn(),
+        findFirst: vi.fn(),
+        create: vi.fn(),
+        delete: vi.fn(),
+        findUnique: vi.fn(),
+      },
+      taskActivity: {
+        create: vi.fn(),
+      },
     },
-    taskDependency: {
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      delete: vi.fn(),
-      findUnique: vi.fn(),
-    },
-    taskActivity: {
-      create: vi.fn(),
-    },
-  },
-}));
+  };
+});
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
 }));
 
@@ -33,7 +37,7 @@ vi.mock("@/lib/prisma", () => ({
   basePrisma: prismaMock,
 }));
 
-import { dependencyController } from "../src/app/http/controllers/dependency.controller";
+import { dependencyController } from "../src/modules/pm/controllers/dependency.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -84,7 +88,7 @@ describe("dependencyController", () => {
       );
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Task dependencies fetched successfully",
+        message: "PMTask dependencies fetched successfully",
         data: {
           blockedBy: [{ dependencyId: "d1", task: { id: "t2" } }],
           blocking: [{ dependencyId: "d2", task: { id: "t3" } }],
@@ -262,7 +266,7 @@ describe("dependencyController", () => {
       expect(prismaMock.taskActivity.create).toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Task dependency deleted successfully",
+        message: "PMTask dependency deleted successfully",
         data: {},
       });
     });

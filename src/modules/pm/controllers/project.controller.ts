@@ -4,7 +4,7 @@ import { asyncHandler } from "@/core/middleware/async-handler.middleware";
 import {
   verifyProjectAccess,
   verifyProjectAdmin,
-  verifyWorkspaceAdmin,
+  verifyOrgAdmin,
   resolveSession,
 } from "@/core/middleware/project-access.middleware";
 import {
@@ -22,8 +22,8 @@ import { ok } from "@/utils/http-response";
 
 export const projectController = {
   createProject: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.workspaceId as string;
-    const { activeOrgId } = await verifyWorkspaceAdmin(req, workspaceId);
+    const organizationId = req.params.organizationId as string;
+    const { activeOrgId } = await verifyOrgAdmin(req, organizationId);
 
     const validatedData = projectCreateSchema.parse(req.body);
 
@@ -34,7 +34,7 @@ export const projectController = {
     });
 
     const project = await projectService.createProject(
-      workspaceId,
+      organizationId,
       activeOrgId,
       validatedData,
       session?.user?.id,
@@ -42,8 +42,7 @@ export const projectController = {
 
     if (session?.user) {
       await auditLogService.log({
-        workspaceId,
-        organizationId: activeOrgId,
+        organizationId,
         userId: session.user.id,
         action: "CREATE_PROJECT",
         entityType: "PROJECT",
@@ -54,30 +53,30 @@ export const projectController = {
       });
     }
 
-    return ok(res, "Project created successfully", project);
+    return ok(res, "PMProject created successfully", project);
   }),
 
   getProjectTemplates: asyncHandler(async (req: Request, res: Response) => {
     const templates = await projectService.getProjectTemplates();
-    return ok(res, "Project templates fetched successfully", templates);
+    return ok(res, "PMProject templates fetched successfully", templates);
   }),
 
   getProjectTemplateBySlug: asyncHandler(
     async (req: Request, res: Response) => {
       const slug = req.params.slug as string;
       const template = await projectService.getProjectTemplateBySlug(slug);
-      return ok(res, "Project template fetched successfully", template);
+      return ok(res, "PMProject template fetched successfully", template);
     },
   ),
 
   getProjects: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.workspaceId as string;
+    const organizationId = req.params.organizationId as string;
 
     let canSeeAll = false;
     let userId: string;
 
     try {
-      const ctx = await verifyWorkspaceAdmin(req, workspaceId);
+      const ctx = await verifyOrgAdmin(req, organizationId);
       canSeeAll = true;
       userId = ctx.userId;
     } catch {
@@ -115,7 +114,7 @@ export const projectController = {
     };
 
     const projects = await projectService.getProjects(
-      workspaceId,
+      organizationId,
       canSeeAll,
       userId,
       filters,
@@ -175,7 +174,7 @@ export const projectController = {
 
     const projectDetails = await projectService.getProject(projectId);
 
-    return ok(res, "Project fetched successfully", projectDetails);
+    return ok(res, "PMProject fetched successfully", projectDetails);
   }),
 
   updateProject: asyncHandler(async (req: Request, res: Response) => {
@@ -190,7 +189,6 @@ export const projectController = {
         "project:create",
         {
           organizationId: ctx.activeOrgId,
-          workspaceId: ctx.project.workspaceId,
           projectId,
         },
       );
@@ -216,7 +214,6 @@ export const projectController = {
 
     if (session?.user) {
       await auditLogService.log({
-        workspaceId: updatedProject.workspaceId,
         organizationId: updatedProject.organizationId,
         userId: session.user.id,
         action: "UPDATE_PROJECT",
@@ -229,7 +226,7 @@ export const projectController = {
       });
     }
 
-    return ok(res, "Project updated successfully", updatedProject);
+    return ok(res, "PMProject updated successfully", updatedProject);
   }),
 
   deleteProject: asyncHandler(async (req: Request, res: Response) => {
@@ -246,7 +243,6 @@ export const projectController = {
 
     if (session?.user) {
       await auditLogService.log({
-        workspaceId: deletedProject.workspaceId,
         organizationId: deletedProject.organizationId,
         userId: session.user.id,
         action: "DELETE_PROJECT",
@@ -258,7 +254,7 @@ export const projectController = {
       });
     }
 
-    return ok(res, "Project deleted successfully");
+    return ok(res, "PMProject deleted successfully");
   }),
 
   restoreProject: asyncHandler(async (req: Request, res: Response) => {
@@ -275,7 +271,6 @@ export const projectController = {
 
     if (session?.user) {
       await auditLogService.log({
-        workspaceId: restoredProject.workspaceId,
         organizationId: restoredProject.organizationId,
         userId: session.user.id,
         action: "RESTORE_PROJECT",
@@ -287,7 +282,7 @@ export const projectController = {
       });
     }
 
-    return ok(res, "Project restored successfully");
+    return ok(res, "PMProject restored successfully");
   }),
 
   forceDeleteProject: asyncHandler(async (req: Request, res: Response) => {
@@ -304,7 +299,6 @@ export const projectController = {
 
     if (session?.user) {
       await auditLogService.log({
-        workspaceId: deletedProject.workspaceId,
         organizationId: deletedProject.organizationId,
         userId: session.user.id,
         action: "FORCE_DELETE_PROJECT",
@@ -316,7 +310,7 @@ export const projectController = {
       });
     }
 
-    return ok(res, "Project permanently deleted");
+    return ok(res, "PMProject permanently deleted");
   }),
 
   bulkProjectsAction: asyncHandler(async (req: Request, res: Response) => {
@@ -330,7 +324,7 @@ export const projectController = {
     };
 
     if (!Array.isArray(projectIds) || projectIds.length === 0) {
-      throw new BadRequestException("Project IDs are required");
+      throw new BadRequestException("PMProject IDs are required");
     }
 
     // Determine required permission based on action
@@ -349,7 +343,7 @@ export const projectController = {
     const { rbacService } = await import("@/modules/admin/services/rbac.service");
 
     // Pre-fetch all projects (including trashed ones)
-    const projects = await prisma.project.findManyWithTrashed({
+    const projects = await prisma.pMProject.findManyWithTrashed({
       where: { id: { in: projectIds } },
     });
 
@@ -361,7 +355,6 @@ export const projectController = {
     for (const project of projects) {
       const isAllowed = await rbacService.authorize(userId, requiredPermission, {
         organizationId: activeOrgId,
-        workspaceId: project.workspaceId,
         projectId: project.id,
       });
 
@@ -374,7 +367,7 @@ export const projectController = {
       // Action-specific validation/constraints
       if (action === "force-delete" && !project.deletedAt) {
         throw new BadRequestException(
-          `Project "${project.title}" is not in the trash. Force delete is only allowed for trashed projects.`
+          `PMProject "${project.title}" is not in the trash. Force delete is only allowed for trashed projects.`
         );
       }
     }
@@ -402,7 +395,6 @@ export const projectController = {
 
         if (session?.user) {
           await auditLogService.log({
-            workspaceId: project.workspaceId,
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "UPDATE_PROJECT_STATUS",
@@ -423,7 +415,6 @@ export const projectController = {
 
         if (session?.user) {
           await auditLogService.log({
-            workspaceId: project.workspaceId,
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "START_PROJECT",
@@ -438,7 +429,7 @@ export const projectController = {
         const userIds = payload?.userIds || [];
         const members = await projectService.addProjectMembers(
           project.id,
-          project.workspaceId,
+          project.organizationId,
           userIds,
           userId
         );
@@ -446,7 +437,6 @@ export const projectController = {
 
         if (session?.user) {
           await auditLogService.log({
-            workspaceId: project.workspaceId,
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "ADD_PROJECT_MEMBERS",
@@ -464,7 +454,6 @@ export const projectController = {
 
         if (session?.user) {
           await auditLogService.log({
-            workspaceId: project.workspaceId,
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "DELETE_PROJECT",
@@ -481,7 +470,6 @@ export const projectController = {
 
         if (session?.user) {
           await auditLogService.log({
-            workspaceId: project.workspaceId,
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "RESTORE_PROJECT",
@@ -498,7 +486,6 @@ export const projectController = {
 
         if (session?.user) {
           await auditLogService.log({
-            workspaceId: project.workspaceId,
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "FORCE_DELETE_PROJECT",
@@ -522,7 +509,7 @@ export const projectController = {
 
     const members = await projectService.getProjectMembers(projectId);
 
-    return ok(res, "Project members fetched", members);
+    return ok(res, "PMProject members fetched", members);
   }),
 
   addProjectMembers: asyncHandler(async (req: Request, res: Response) => {
@@ -536,7 +523,7 @@ export const projectController = {
 
     const members = await projectService.addProjectMembers(
       projectId,
-      project.workspaceId,
+      project.organizationId,
       userIds,
       userId,
     );
@@ -549,7 +536,6 @@ export const projectController = {
 
     if (session?.user) {
       await auditLogService.log({
-        workspaceId: project.workspaceId,
         organizationId: project.organizationId,
         userId: session.user.id,
         action: "ADD_PROJECT_MEMBERS",
@@ -589,7 +575,6 @@ export const projectController = {
 
     if (session?.user && targetUser) {
       await auditLogService.log({
-        workspaceId: project.workspaceId,
         organizationId: project.organizationId,
         userId: session.user.id,
         action: "REMOVE_PROJECT_MEMBER",
@@ -746,7 +731,7 @@ export const projectController = {
 
     const files = await projectService.getProjectFiles(projectId);
 
-    return ok(res, "Project files fetched successfully", files);
+    return ok(res, "PMProject files fetched successfully", files);
   }),
 
   deleteProjectFile: asyncHandler(async (req: Request, res: Response) => {
@@ -756,7 +741,7 @@ export const projectController = {
 
     await projectService.deleteProjectFile(projectId, fileId);
 
-    return ok(res, "Project file deleted successfully");
+    return ok(res, "PMProject file deleted successfully");
   }),
 
   getAutomationRules: asyncHandler(async (req: Request, res: Response) => {

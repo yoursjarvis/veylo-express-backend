@@ -16,36 +16,14 @@ export const mediaRepository = {
       },
     });
   },
-
-  async findWorkspaceMember(
-    workspaceId: string,
-    userId: string,
-    activeOrgId: string,
-  ) {
-    return prisma.workspaceMember.findFirst({
-      where: {
-        workspaceId,
-        userId,
-        workspace: { organizationId: activeOrgId },
-      },
-    });
-  },
-
   async findProjectById(projectId: string) {
-    return prisma.project.findUnique({
+    return prisma.pMProject.findUnique({
       where: { id: projectId },
     });
   },
 
-  async updateWorkspaceIcon(workspaceId: string, url: string) {
-    return prisma.workspace.update({
-      where: { id: workspaceId },
-      data: { icon: url },
-    });
-  },
-
   async updateProjectIcon(projectId: string, url: string) {
-    return prisma.project.update({
+    return prisma.pMProject.update({
       where: { id: projectId },
       data: { icon: url },
     });

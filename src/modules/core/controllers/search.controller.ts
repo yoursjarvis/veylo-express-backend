@@ -24,7 +24,6 @@ export const searchController = {
       return ok(res, "No active organization", {
         tasks: [],
         projects: [],
-        workspaces: [],
       });
     }
 

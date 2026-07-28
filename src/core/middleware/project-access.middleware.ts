@@ -20,7 +20,6 @@ export interface ProjectAccessContext {
     icon: string | null;
     template: string;
     teamMode: string;
-    workspaceId: string | null;
     organizationId: string;
     deletedAt: Date | null;
     createdAt: Date;
@@ -28,10 +27,11 @@ export interface ProjectAccessContext {
   };
 }
 
-export interface WorkspaceAdminContext {
+export interface OrgAdminContext {
   activeOrgId: string;
   userId: string;
 }
+export type WorkspaceAdminContext = OrgAdminContext;
 
 /**
  * Resolves the current session and returns { activeOrgId, userId }.
@@ -58,20 +58,19 @@ export async function resolveSession(
 }
 
 /**
- * Verifies the caller is an Org Owner/Admin OR a Workspace Admin.
- * Used for operations that require elevated workspace-level permissions.
+ * Verifies the caller is an Org Owner/Admin.
+ * Used for operations that require elevated organization-level permissions.
  */
-export async function verifyWorkspaceAdmin(
+export async function verifyOrgAdmin(
   req: Request,
-  workspaceId: string,
-  requiredPermission: string = "workspace:update",
-): Promise<WorkspaceAdminContext> {
+  organizationId: string,
+  requiredPermission: string = "organization:update",
+): Promise<OrgAdminContext> {
   const { activeOrgId, userId } = await resolveSession(req);
   const { rbacService } = await import("@/modules/admin/services/rbac.service");
 
   const isAllowed = await rbacService.authorize(userId, requiredPermission, {
     organizationId: activeOrgId,
-    workspaceId,
   });
 
   if (!isAllowed) {
@@ -83,6 +82,8 @@ export async function verifyWorkspaceAdmin(
   return { activeOrgId, userId };
 }
 
+export const verifyWorkspaceAdmin = verifyOrgAdmin;
+
 export async function verifyProjectAccess(
   req: Request,
   projectId: string,
@@ -90,18 +91,17 @@ export async function verifyProjectAccess(
 ): Promise<ProjectAccessContext> {
   const { activeOrgId, userId } = await resolveSession(req);
 
-  const project = await prisma.project.findUnique({
+  const project = await prisma.pMProject.findUnique({
     where: { id: projectId },
   });
 
   if (!project) {
-    throw new NotFoundException("Project not found");
+    throw new NotFoundException("PMProject not found");
   }
 
   const { rbacService } = await import("@/modules/admin/services/rbac.service");
   const isAllowed = await rbacService.authorize(userId, requiredPermission, {
     organizationId: activeOrgId,
-    workspaceId: project.workspaceId,
     projectId,
   });
 
@@ -119,12 +119,12 @@ export async function verifyProjectAdmin(
   projectId: string,
   requiredPermission: string = "project:update",
 ): Promise<ProjectAccessContext> {
-  const project = await prisma.project.findUniqueWithTrashed({
+  const project = await prisma.pMProject.findUniqueWithTrashed({
     where: { id: projectId },
   });
 
   if (!project) {
-    throw new NotFoundException("Project not found");
+    throw new NotFoundException("PMProject not found");
   }
 
   const { activeOrgId, userId } = await resolveSession(req);
@@ -132,7 +132,6 @@ export async function verifyProjectAdmin(
 
   const isAllowed = await rbacService.authorize(userId, requiredPermission, {
     organizationId: activeOrgId,
-    workspaceId: project.workspaceId,
     projectId,
   });
 

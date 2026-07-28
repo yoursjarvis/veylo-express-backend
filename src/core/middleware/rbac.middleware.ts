@@ -7,13 +7,11 @@ import { rbacService } from "@/modules/admin/services/rbac.service";
 type ContextExtractor = (req: Request) =>
   | {
       organizationId?: string | unknown;
-      workspaceId?: string | unknown;
       projectId?: string | unknown;
       taskId?: string | unknown;
     }
   | Promise<{
       organizationId?: string | unknown;
-      workspaceId?: string | unknown;
       projectId?: string | unknown;
       taskId?: string | unknown;
     }>;
@@ -40,7 +38,6 @@ export const requirePermission = (
       const context = {
         organizationId: (userContext.organizationId || activeOrganizationId) as
           string | undefined,
-        workspaceId: userContext.workspaceId as string | undefined,
         projectId: userContext.projectId as string | undefined,
         taskId: userContext.taskId as string | undefined,
       };
@@ -85,7 +82,7 @@ export const rbacResolver = async (
     // Extract context from URL
     const projectIdMatch = req.path.match(/\/projects\/([^/]+)/);
     const taskIdMatch = req.path.match(/\/tasks\/([^/]+)/);
-    const workspaceIdMatch = req.path.match(/\/workspaces\/([^/]+)/);
+    const organizationIdMatch = req.path.match(/\/organizations\/([^/]+)/);
 
     // Some routes might just be /:id
     const parts = req.path.split("/");
@@ -101,10 +98,9 @@ export const rbacResolver = async (
     }
 
     const context = {
-      organizationId: activeOrganizationId,
+      organizationId: activeOrganizationId || (organizationIdMatch ? organizationIdMatch[1] : undefined),
       projectId: projectIdMatch ? projectIdMatch[1] : undefined,
       taskId: taskIdMatch ? taskIdMatch[1] : undefined,
-      workspaceId: workspaceIdMatch ? workspaceIdMatch[1] : undefined,
     };
 
     // Now map route + method to requiredPermission
@@ -145,10 +141,6 @@ function mapRouteToPermission(method: string, path: string): string | null {
       resource = "project-member";
       if (method === "POST") return `${resource}:invite-member`;
       if (method === "DELETE") return `${resource}:remove-member`;
-    } else if (parts[0] === "workspaces") {
-      resource = "workspace";
-      if (method === "POST") return `${resource}:invite-members`;
-      if (method === "DELETE") return `${resource}:remove-members`;
     }
   } else if (parts.includes("vault") || parts.includes("vaults")) {
     resource = "project-vault";

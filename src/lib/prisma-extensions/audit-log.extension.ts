@@ -1,9 +1,11 @@
 import { Prisma, PrismaClient } from "../../../generated/prisma/client.js";
 import { getRequestContext } from "../request-context.js";
+import { kafkaClient } from "../kafka/kafka.client.js";
+import { KAFKA_TOPICS } from "../kafka/kafka.topics.js";
 
 const modelMapping: Record<string, { entityType: string; label: string }> = {
   Task: { entityType: "TASK", label: "task" },
-  Sprint: { entityType: "SPRINT", label: "sprint" },
+  PMSprint: { entityType: "SPRINT", label: "sprint" },
   Epic: { entityType: "EPIC", label: "epic" },
   Label: { entityType: "LABEL", label: "label" },
   Comment: { entityType: "COMMENT", label: "comment" },
@@ -14,7 +16,6 @@ const modelMapping: Record<string, { entityType: string; label: string }> = {
   VaultService: { entityType: "VAULT_SERVICE", label: "vault service" },
   VaultItem: { entityType: "VAULT_ITEM", label: "vault item" },
   Invitation: { entityType: "INVITATION", label: "invitation" },
-  Workspace: { entityType: "WORKSPACE", label: "workspace" },
   Session: { entityType: "SESSION", label: "session" },
 };
 
@@ -51,14 +52,14 @@ export const auditLogExtension = Prisma.defineExtension((client) => {
           // 2. Execute the primary query first
           const result = await query(args);
 
-          // 3. Log in background (asynchronously and non-blocking)
+          // 3. Publish audit event to Kafka (asynchronously and non-blocking)
           setImmediate(async () => {
             try {
               const context = getRequestContext();
               const userId = context?.userId;
               if (!userId) return; // Skip if no user is performing the action (e.g. system seeds)
 
-              // Resolve workspaceId & organizationId
+              // Resolve organizationId
               const resolvedContext = await resolveContext(
                 prismaClient,
                 model,
@@ -68,7 +69,7 @@ export const auditLogExtension = Prisma.defineExtension((client) => {
               );
               if (!resolvedContext) return;
 
-              const { workspaceId, organizationId } = resolvedContext;
+              const { organizationId } = resolvedContext;
 
               // Fetch User details for user name
               const userRecord = await prismaClient.user.findUnique({
@@ -90,35 +91,33 @@ export const auditLogExtension = Prisma.defineExtension((client) => {
                 userName,
               );
 
-              await prismaClient.auditLog.create({
-                data: {
-                  workspaceId: workspaceId || null,
-                  organizationId,
-                  userId,
-                  action: actionDetails.action,
-                  entityType: actionDetails.entityType,
-                  entityId:
-                    (resObj?.id as string) ||
-                    ((argsObj?.where as Record<string, unknown> | undefined)
-                      ?.id as string) ||
-                    null,
-                  entityName:
-                    (resObj?.name as string) ||
-                    (resObj?.title as string) ||
-                    (resObj?.taskKey as string) ||
-                    null,
-                  description: actionDetails.description,
-                  metadata: {
-                    operation,
-                    args: sanitizeArgs(args) as Prisma.InputJsonValue,
-                  },
-                  ipAddress: context.ipAddress || null,
-                  userAgent: context.userAgent || null,
+              // Publish to Kafka audit.logs topic instead of direct DB write
+              await kafkaClient.publish(KAFKA_TOPICS.AUDIT_LOGS, {
+                organizationId: organizationId ?? "",
+                userId,
+                action: actionDetails.action,
+                entityType: actionDetails.entityType,
+                entityId:
+                  (resObj?.id as string) ||
+                  ((argsObj?.where as Record<string, unknown> | undefined)
+                    ?.id as string) ||
+                  null,
+                entityName:
+                  (resObj?.name as string) ||
+                  (resObj?.title as string) ||
+                  (resObj?.taskKey as string) ||
+                  null,
+                description: actionDetails.description,
+                metadata: {
+                  operation,
+                  args: sanitizeArgs(args) as Prisma.InputJsonValue,
                 },
+                ipAddress: context.ipAddress || null,
+                userAgent: context.userAgent || null,
               });
             } catch (error) {
               console.error(
-                "[AUTO AUDIT LOG ERROR] Failed to write audit log in background:",
+                "[AUTO AUDIT LOG ERROR] Failed to publish audit log to Kafka:",
                 error,
               );
             }
@@ -132,7 +131,7 @@ export const auditLogExtension = Prisma.defineExtension((client) => {
 });
 
 /**
- * Traverses relations to find workspaceId and organizationId.
+ * Traverses relations to find organizationId and organizationId.
  */
 async function resolveContext(
   prismaClient: PrismaClient,
@@ -140,7 +139,7 @@ async function resolveContext(
   result: unknown,
   args: unknown,
   fallbackOrgId?: string,
-): Promise<{ workspaceId?: string; organizationId: string } | null> {
+): Promise<{ organizationId?: string } | null> {
   const resObj = result as Record<string, unknown> | null;
   const argsObj = args as Record<string, unknown> | null;
   const argsData = argsObj?.data as Record<string, unknown> | undefined;
@@ -149,43 +148,40 @@ async function resolveContext(
     (resObj?.organizationId as string) ||
     (argsData?.organizationId as string) ||
     fallbackOrgId;
-  let workspaceId: string | null =
-    (resObj?.workspaceId as string | null) || (argsData?.workspaceId as string | null) || null;
 
-  // Traverse Project relation
+  // Traverse PMProject relation
   const projectId =
     (resObj?.projectId as string) ||
     (argsData?.projectId as string) ||
     ((argsObj?.where as Record<string, unknown> | undefined)
       ?.projectId as string);
-  if (projectId && (!workspaceId || !organizationId)) {
-    const project = await prismaClient.project.findUnique({
+  if (projectId && !organizationId) {
+    const project = await prismaClient.pMProject.findUnique({
       where: { id: projectId },
-      select: { workspaceId: true, organizationId: true },
+      select: { organizationId: true },
     });
     if (project) {
-      if (!workspaceId) workspaceId = project.workspaceId;
       if (!organizationId) organizationId = project.organizationId;
     }
   }
 
-  // Traverse Task relation
+  // Traverse PMTask relation
   const taskId =
     (resObj?.taskId as string) ||
     (argsData?.taskId as string) ||
     ((argsObj?.where as Record<string, unknown> | undefined)?.taskId as string);
-  if (taskId && (!workspaceId || !organizationId)) {
-    const task = await prismaClient.task.findUnique({
+  if (taskId && !organizationId) {
+    const task = await prismaClient.pMTask.findUnique({
       where: { id: taskId },
       select: { projectId: true, organizationId: true },
     });
     if (task) {
       if (!organizationId) organizationId = task.organizationId;
-      const project = await prismaClient.project.findUnique({
+      const project = await prismaClient.pMProject.findUnique({
         where: { id: task.projectId },
-        select: { workspaceId: true },
+        select: { organizationId: true },
       });
-      if (project && !workspaceId) workspaceId = project.workspaceId;
+      if (project && !organizationId) organizationId = project.organizationId;
     }
   }
 
@@ -195,18 +191,17 @@ async function resolveContext(
     (argsData?.vaultId as string) ||
     ((argsObj?.where as Record<string, unknown> | undefined)
       ?.vaultId as string);
-  if (vaultId && (!workspaceId || !organizationId)) {
+  if (vaultId && !organizationId) {
     const vault = await prismaClient.vault.findUnique({
       where: { id: vaultId },
       select: { projectId: true },
     });
     if (vault) {
-      const project = await prismaClient.project.findUnique({
+      const project = await prismaClient.pMProject.findUnique({
         where: { id: vault.projectId },
-        select: { workspaceId: true, organizationId: true },
+        select: { organizationId: true },
       });
       if (project) {
-        if (!workspaceId) workspaceId = project.workspaceId;
         if (!organizationId) organizationId = project.organizationId;
       }
     }
@@ -218,7 +213,7 @@ async function resolveContext(
     (argsData?.serviceId as string) ||
     ((argsObj?.where as Record<string, unknown> | undefined)
       ?.serviceId as string);
-  if (serviceId && (!workspaceId || !organizationId)) {
+  if (serviceId && !organizationId) {
     const service = await prismaClient.vaultService.findUnique({
       where: { id: serviceId },
       select: { vaultId: true },
@@ -229,24 +224,16 @@ async function resolveContext(
         select: { projectId: true },
       });
       if (vault) {
-        const project = await prismaClient.project.findUnique({
+        const project = await prismaClient.pMProject.findUnique({
           where: { id: vault.projectId },
-          select: { workspaceId: true, organizationId: true },
+          select: { organizationId: true },
         });
         if (project) {
-          if (!workspaceId) workspaceId = project.workspaceId;
           if (!organizationId) organizationId = project.organizationId;
         }
       }
     }
   }
-
-  if (model === "Workspace") {
-    workspaceId =
-      (resObj?.id as string) ||
-      ((argsObj?.where as Record<string, unknown> | undefined)?.id as string);
-  }
-
   if (model === "Session") {
     organizationId =
       (resObj?.activeOrganizationId as string) ||
@@ -268,7 +255,7 @@ async function resolveContext(
     return null;
   }
 
-  return { workspaceId: workspaceId ?? undefined, organizationId };
+  return { organizationId: organizationId ?? undefined };
 }
 
 /**

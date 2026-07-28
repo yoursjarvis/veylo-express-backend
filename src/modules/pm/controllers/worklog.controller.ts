@@ -17,9 +17,9 @@ import { ok } from "@/utils/http-response";
 export const workLogController = {
   createWorkLog: asyncHandler(async (req: Request, res: Response) => {
     const taskId = req.params.taskId as string;
-    const task = await prisma.task.findUnique({ where: { id: taskId } });
+    const task = await prisma.pMTask.findUnique({ where: { id: taskId } });
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     const { userId } = await verifyProjectAccess(
@@ -39,14 +39,14 @@ export const workLogController = {
 
   getTaskWorkLogs: asyncHandler(async (req: Request, res: Response) => {
     const taskId = req.params.taskId as string;
-    const task = await prisma.task.findUnique({ where: { id: taskId } });
+    const task = await prisma.pMTask.findUnique({ where: { id: taskId } });
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     await verifyProjectAccess(req, task.projectId, "timesheet:read");
     const logs = await workLogService.getTaskWorkLogs(taskId);
-    return ok(res, "Task work logs fetched successfully", logs);
+    return ok(res, "PMTask work logs fetched successfully", logs);
   }),
 
   getProjectWorkLogs: asyncHandler(async (req: Request, res: Response) => {
@@ -54,7 +54,7 @@ export const workLogController = {
     await verifyProjectAccess(req, projectId, "timesheet:read");
 
     const logs = await workLogService.getProjectWorkLogs(projectId);
-    return ok(res, "Project work logs fetched successfully", logs);
+    return ok(res, "PMProject work logs fetched successfully", logs);
   }),
 
   updateWorkLog: asyncHandler(async (req: Request, res: Response) => {

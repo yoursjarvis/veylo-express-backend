@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
@@ -18,11 +18,11 @@ const { mockObjectiveService, mockRbacService } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../src/app/services/objective.service", () => ({
+vi.mock("../src/modules/pm/services/objective.service", () => ({
   objectiveService: mockObjectiveService,
 }));
 
-vi.mock("../src/app/services/rbac.service", () => ({
+vi.mock("../src/modules/admin/services/rbac.service", () => ({
   rbacService: mockRbacService,
 }));
 
@@ -37,7 +37,7 @@ vi.mock("../src/lib/auth/auth", async () => {
   };
 });
 
-import { objectiveController } from "../src/app/http/controllers/objective.controller";
+import { objectiveController } from "../src/modules/pm/controllers/objective.controller";
 
 import { setMockUser } from "./helpers/auth";
 import { prismaMock } from "./helpers/db";
@@ -57,24 +57,23 @@ describe("objectiveController", () => {
   });
 
   describe("getObjectives", () => {
-    it("throws NotFoundException if workspace not found", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce(null);
-      const req: unknown = { params: { workspaceId: "ws-1" } };
+    it("throws NotFoundException if organization not found", async () => {
+      prismaMock.organization.findUnique.mockResolvedValueOnce(null);
+      const req: unknown = { params: { organizationId: "org-1" } };
       const res = createRes();
 
       await expect(
         (objectiveController.getObjectives as unknown)(req, res),
-      ).rejects.toThrow("Workspace not found");
+      ).rejects.toThrow("Organization not found");
     });
 
     it("throws ForbiddenException if not authorized", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
-        id: "ws-1",
-        organizationId: "org-1",
+      prismaMock.organization.findUnique.mockResolvedValueOnce({
+        id: "org-1",
       });
       mockRbacService.authorize.mockResolvedValueOnce(false);
 
-      const req: unknown = { params: { workspaceId: "ws-1" } };
+      const req: unknown = { params: { organizationId: "org-1" } };
       const res = createRes();
 
       await expect(
@@ -85,14 +84,13 @@ describe("objectiveController", () => {
     });
 
     it("fetches objectives successfully if allowed", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
-        id: "ws-1",
-        organizationId: "org-1",
+      prismaMock.organization.findUnique.mockResolvedValueOnce({
+        id: "org-1",
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
       mockObjectiveService.getObjectives.mockResolvedValueOnce([{ id: "o1" }]);
 
-      const req: unknown = { params: { workspaceId: "ws-1" }, query: {} };
+      const req: unknown = { params: { organizationId: "org-1" }, query: {} };
       const res = createRes();
 
       await (objectiveController.getObjectives as unknown)(req, res);
@@ -110,7 +108,6 @@ describe("objectiveController", () => {
     it("creates objective successfully", async () => {
       prismaMock.project.findUnique.mockResolvedValueOnce({
         id: "550e8400-e29b-41d4-a716-446655440001",
-        workspaceId: "ws-1",
         organizationId: "org-1",
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
@@ -142,7 +139,7 @@ describe("objectiveController", () => {
       prismaMock.objective.findFirstWithTrashed.mockResolvedValueOnce({
         id: "o1",
         projectId: "p1",
-        project: { organizationId: "org-1", workspaceId: "ws-1" },
+        project: { organizationId: "org-1" },
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
       mockObjectiveService.deleteObjective.mockResolvedValueOnce(undefined);
@@ -162,7 +159,7 @@ describe("objectiveController", () => {
       prismaMock.objective.findFirstWithTrashed.mockResolvedValueOnce({
         id: "o1",
         projectId: "p1",
-        project: { organizationId: "org-1", workspaceId: "ws-1" },
+        project: { organizationId: "org-1" },
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
       mockObjectiveService.restoreObjective.mockResolvedValueOnce(undefined);
@@ -182,7 +179,7 @@ describe("objectiveController", () => {
       prismaMock.objective.findFirstWithTrashed.mockResolvedValueOnce({
         id: "o1",
         projectId: "p1",
-        project: { organizationId: "org-1", workspaceId: "ws-1" },
+        project: { organizationId: "org-1" },
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
       mockObjectiveService.forceDeleteObjective.mockResolvedValueOnce(
@@ -206,7 +203,7 @@ describe("objectiveController", () => {
       prismaMock.objective.findFirstWithTrashed.mockResolvedValueOnce({
         id: "o1",
         projectId: "p1",
-        project: { organizationId: "org-1", workspaceId: "ws-1" },
+        project: { organizationId: "org-1" },
       });
       mockRbacService.authorize.mockResolvedValueOnce(true);
       mockObjectiveService.updateObjective.mockResolvedValueOnce({

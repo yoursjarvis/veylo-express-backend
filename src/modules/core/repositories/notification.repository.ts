@@ -7,8 +7,6 @@ export const notificationRepository = {
       where: { recipientId },
       include: {
         sender: { select: { id: true, name: true, image: true } },
-        task: { select: { id: true, title: true, projectId: true } },
-        project: { select: { id: true, title: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -66,12 +64,10 @@ export const notificationRepository = {
   },
 
   async findTaskForNotification(taskId: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id: taskId },
       include: {
         project: true,
-        creator: { select: { name: true } },
-        assignee: { select: { id: true, name: true } },
         status: true,
       },
     });
@@ -96,16 +92,17 @@ export const notificationRepository = {
       where: { id: commentId },
       include: {
         task: {
-          include: {
-            project: true,
-            assignee: { select: { id: true } },
+          select: {
+            id: true,
+            title: true,
+            projectId: true,
+            organizationId: true,
+            assigneeId: true,
           },
         },
-        user: { select: { name: true } },
         parent: {
           select: {
             userId: true,
-            user: { select: { name: true } },
           },
         },
       },
@@ -115,12 +112,11 @@ export const notificationRepository = {
   async findProjectMembers(projectId: string) {
     return prisma.projectMember.findMany({
       where: { projectId },
-      include: { user: { select: { id: true, name: true } } },
     });
   },
 
   async findProjectForNotification(projectId: string) {
-    return prisma.project.findUnique({
+    return prisma.pMProject.findUnique({
       where: { id: projectId },
       select: { id: true, title: true, organizationId: true },
     });
@@ -130,7 +126,6 @@ export const notificationRepository = {
     return prisma.commentReaction.findUnique({
       where: { id: reactionId },
       include: {
-        user: { select: { id: true, name: true } },
         comment: {
           include: {
             task: {

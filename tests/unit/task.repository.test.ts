@@ -40,12 +40,12 @@ describe("TaskRepository", () => {
   });
 
   it("should increment task sequence in project", async () => {
-    prismaMock.project.update.mockResolvedValueOnce({
+    prismaMock.pMProject.update.mockResolvedValueOnce({
       projectKey: "PROJ",
       taskSequence: 10,
     });
     const result = await taskRepository.incrementTaskSequence("proj-1");
-    expect(prismaMock.project.update).toHaveBeenCalled();
+    expect(prismaMock.pMProject.update).toHaveBeenCalled();
     expect(result.taskSequence).toBe(10);
   });
 
@@ -107,11 +107,10 @@ describe("TaskRepository", () => {
     expect(result.count).toBe(0);
   });
 
-  it("should find user, project, member, and workspaceMember by id", async () => {
+  it("should find user, project, and member by id", async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({ id: "user-1" });
-    prismaMock.project.findUnique.mockResolvedValueOnce({ id: "proj-1" });
+    prismaMock.pMProject.findUnique.mockResolvedValueOnce({ id: "proj-1" });
     prismaMock.member.findFirst.mockResolvedValueOnce({ id: "member-1" });
-    prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({ id: "wsm-1" });
 
     expect(await taskRepository.findUserById("user-1")).toEqual({
       id: "user-1",
@@ -121,9 +120,6 @@ describe("TaskRepository", () => {
     });
     expect(await taskRepository.findMember("org-1", "user-1")).toEqual({
       id: "member-1",
-    });
-    expect(await taskRepository.findWorkspaceMember("ws-1", "user-1")).toEqual({
-      id: "wsm-1",
     });
   });
 

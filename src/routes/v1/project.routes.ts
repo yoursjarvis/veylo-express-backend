@@ -3,43 +3,30 @@ import { Router, Request } from "express";
 import { requirePermission } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { upload } from "@/core/middleware/upload.middleware";
-import { workspaceController } from "@/modules/admin/controllers/workspace.controller";
 import { projectController } from "@/modules/pm/controllers/project.controller";
 
 export const projectRoutes = Router();
 
 const extractContext = (req: Request) => ({
-  workspaceId: req.params.workspaceId || req.params.id,
+  organizationId: req.params.organizationId || req.params.id,
   projectId:
     req.params.projectId ||
     (req.baseUrl.includes("projects") ? req.params.id : undefined),
   taskId:
     req.params.taskId ||
     (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-  organizationId: req.params.organizationId,
 });
 
 // Projects management
 projectRoutes.post(
-  "/workspaces/:workspaceId/projects",
+  "/organizations/:organizationId/projects",
   requireAuth,
   projectController.createProject,
 );
 projectRoutes.get(
-  "/workspaces/:workspaceId/projects",
-  requireAuth,
-  projectController.getProjects,
-);
-projectRoutes.get(
   "/organizations/:organizationId/projects",
   requireAuth,
-  projectController.getOrgProjects,
-);
-
-projectRoutes.get(
-  "/organizations/:organizationId/workspaces",
-  requireAuth,
-  workspaceController.getOrgWorkspaces,
+  projectController.getProjects,
 );
 
 projectRoutes.get("/project-templates", projectController.getProjectTemplates);
@@ -85,7 +72,7 @@ projectRoutes.delete(
   projectController.forceDeleteProject,
 );
 
-// Project Members
+// PMProject Members
 projectRoutes.get(
   "/projects/:id/members",
   requireAuth,
@@ -102,7 +89,7 @@ projectRoutes.delete(
   projectController.removeProjectMember,
 );
 
-// Project Vault
+// PMProject Vault
 projectRoutes.get(
   "/projects/:id/vault",
   requireAuth,
@@ -157,7 +144,7 @@ projectRoutes.delete(
   projectController.forceDeleteVaultItem,
 );
 
-// Project Files
+// PMProject Files
 projectRoutes.post(
   "/projects/:id/files",
   requireAuth,
@@ -175,7 +162,7 @@ projectRoutes.delete(
   projectController.deleteProjectFile,
 );
 
-// Project Automation Rules
+// PMProject Automation Rules
 projectRoutes.get(
   "/projects/:id/automation-rules",
   requireAuth,

@@ -31,7 +31,7 @@ const testData: Record<EmailTemplateName, Record<string, unknown>> = {
     role: "Admin",
   },
   notification: {
-    title: "New Project Assigned",
+    title: "New PMProject Assigned",
     message:
       "You have been assigned to the project Veylo Redesign. Please review the tasks and start working on it.",
   },

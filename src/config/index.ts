@@ -7,6 +7,7 @@ import notification from "./notification.config";
 import otel from "./otel.config";
 import queue from "./queue.config";
 import storage from "./storage.config";
+import kafka from "./kafka.config";
 
 export default {
   app,
@@ -18,4 +19,5 @@ export default {
   otel,
   queue,
   storage,
+  kafka,
 };

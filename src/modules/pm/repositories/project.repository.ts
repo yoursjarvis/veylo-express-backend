@@ -13,13 +13,6 @@ export const projectRepository = {
     });
   },
 
-  findWorkspaceById(workspaceId: string) {
-    return prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { organizationId: true },
-    });
-  },
-
   createProject(
     data: {
       title: string;
@@ -28,7 +21,6 @@ export const projectRepository = {
       icon?: string;
       template: string;
       teamMode: string;
-      workspaceId: string;
       organizationId: string;
     },
     resolvedStatuses: {
@@ -40,7 +32,7 @@ export const projectRepository = {
     }[],
     resolvedCustomFields: { name: string; type: string }[],
   ) {
-    return prisma.project.create({
+    return prisma.pMProject.create({
       data: {
         title: data.title,
         projectKey: data.projectKey,
@@ -48,7 +40,6 @@ export const projectRepository = {
         icon: data.icon,
         template: data.template,
         teamMode: data.teamMode,
-        workspaceId: data.workspaceId,
         organizationId: data.organizationId,
         vault: {
           create: {
@@ -84,7 +75,7 @@ export const projectRepository = {
   },
 
   getProjects(
-    workspaceId: string,
+    organizationId: string,
     canSeeAll: boolean,
     userId: string,
     filters: {
@@ -164,9 +155,9 @@ export const projectRepository = {
           }
         : undefined;
 
-    return prisma.project.findManyWithTrashed({
+    return prisma.pMProject.findManyWithTrashed({
       where: {
-        workspaceId,
+        organizationId,
         deletedAt: deletedAtClause,
         status: statusClause,
         createdAt: dateClause,
@@ -184,18 +175,7 @@ export const projectRepository = {
         _count: {
           select: { members: true },
         },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                image: true,
-              },
-            },
-          },
-        },
+        members: true,
       },
       orderBy:
         sortBy &&
@@ -288,7 +268,7 @@ export const projectRepository = {
           }
         : undefined;
 
-    return prisma.project.findManyWithTrashed({
+    return prisma.pMProject.findManyWithTrashed({
       where: {
         organizationId,
         deletedAt: deletedAtClause,
@@ -308,18 +288,7 @@ export const projectRepository = {
         _count: {
           select: { members: true },
         },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                image: true,
-              },
-            },
-          },
-        },
+        members: true,
       },
       orderBy:
         sortBy &&
@@ -332,21 +301,10 @@ export const projectRepository = {
   },
 
   getProjectDetails(projectId: string) {
-    return prisma.project.findUnique({
+    return prisma.pMProject.findUnique({
       where: { id: projectId },
       include: {
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                image: true,
-              },
-            },
-          },
-        },
+        members: true,
         _count: {
           select: { members: true },
         },
@@ -355,14 +313,14 @@ export const projectRepository = {
   },
 
   updateProject(projectId: string, data: Record<string, unknown>) {
-    return prisma.project.update({
+    return prisma.pMProject.update({
       where: { id: projectId },
       data,
     });
   },
 
   deleteProject(projectId: string) {
-    return prisma.project.delete({
+    return prisma.pMProject.delete({
       where: { id: projectId },
     });
   },
@@ -370,35 +328,29 @@ export const projectRepository = {
   getProjectMembers(projectId: string) {
     return prisma.projectMember.findMany({
       where: { projectId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-          },
-        },
-      },
     });
   },
 
-  findWorkspaceMembers(workspaceId: string | null, userIds: string[]) {
-    if (!workspaceId) return userIds.map((userId) => ({ userId }));
-    return prisma.workspaceMember.findMany({
+  findOrgMembers(organizationId: string | null, userIds: string[]) {
+    if (!organizationId) return userIds.map((userId) => ({ userId }));
+    return prisma.member.findMany({
       where: {
-        workspaceId,
+        organizationId,
         userId: { in: userIds },
       },
     });
   },
 
+  findWorkspaceMembers(organizationId: string | null, userIds: string[]) {
+    return this.findOrgMembers(organizationId, userIds);
+  },
+
   async upsertProjectMember(projectId: string, userId: string) {
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
       select: { organizationId: true },
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new Error("PMProject not found");
     return prisma.projectMember.upsert({
       where: {
         projectId_userId_organizationId: {
@@ -417,11 +369,11 @@ export const projectRepository = {
   },
 
   async deleteProjectMember(projectId: string, userId: string) {
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
       select: { organizationId: true },
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new Error("PMProject not found");
     return prisma.projectMember.delete({
       where: {
         projectId_userId_organizationId: {
@@ -450,11 +402,11 @@ export const projectRepository = {
   },
 
   async createVault(projectId: string) {
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
       select: { organizationId: true },
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new Error("PMProject not found");
     return prisma.vault.create({
       data: { projectId, organizationId: project.organizationId },
       include: {
@@ -547,7 +499,7 @@ export const projectRepository = {
     return prisma.media.findFirst({
       where: {
         id: fileId,
-        modelType: "Project",
+        modelType: "PMProject",
         modelId: projectId,
       },
     });
@@ -577,11 +529,11 @@ export const projectRepository = {
       isActive?: boolean;
     },
   ) {
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
       select: { organizationId: true },
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new Error("PMProject not found");
     return prisma.automationRule.create({
       data: {
         projectId,
@@ -627,19 +579,19 @@ export const projectRepository = {
   },
 
   findProjectByIdWithTrashed(projectId: string) {
-    return prisma.project.findUniqueWithTrashed({
+    return prisma.pMProject.findUniqueWithTrashed({
       where: { id: projectId },
     });
   },
 
   restoreProject(projectId: string) {
-    return prisma.project.restore({
+    return prisma.pMProject.restore({
       where: { id: projectId },
     });
   },
 
   forceDeleteProject(projectId: string) {
-    return prisma.project.forceDelete({
+    return prisma.pMProject.forceDelete({
       where: { id: projectId },
     });
   },

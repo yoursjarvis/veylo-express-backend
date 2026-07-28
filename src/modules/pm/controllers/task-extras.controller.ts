@@ -208,7 +208,7 @@ export const taskExtrasController = {
 
     const task = await taskExtrasRepository.findTaskById(taskId);
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     const { userId, project } = await verifyProjectAccess(
@@ -417,7 +417,7 @@ export const taskExtrasController = {
     return ok(
       res,
       "Users fetched successfully",
-      users.map((r) => r.user),
+      users.map((r) => r.userId),
     );
   }),
 

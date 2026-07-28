@@ -196,17 +196,13 @@ describe("TaskExtrasRepository", () => {
     ).toBe("New Content");
   });
 
-  // --- ORG / WORKSPACE MEMBERSHIP ---
-  it("should find org member and workspace member", async () => {
+  // --- ORG MEMBERSHIP ---
+  it("should find org member", async () => {
     prismaMock.member.findFirst.mockResolvedValueOnce({ id: "m-1" });
-    prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({ id: "wm-1" });
 
     expect(
       (await taskExtrasRepository.findOrgMember("org-1", "user-1"))?.id,
     ).toBe("m-1");
-    expect(
-      (await taskExtrasRepository.findWorkspaceMember("ws-1", "user-1"))?.id,
-    ).toBe("wm-1");
   });
 
   // --- CUSTOM FIELDS TESTS ---

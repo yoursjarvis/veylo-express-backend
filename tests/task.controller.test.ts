@@ -1,83 +1,89 @@
 import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
 const { mockVerifyProjectAccess, prismaMock, mockNotificationService } =
-  vi.hoisted(() => ({
-    mockVerifyProjectAccess: vi.fn().mockResolvedValue({
-      userId: "user-123",
-      project: { organizationId: "org-123" },
-    }),
-    prismaMock: {
-      task: {
-        create: vi.fn(),
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-        updateMany: vi.fn(),
-        findUniqueWithTrashed: vi.fn(),
-        restore: vi.fn(),
-        forceDelete: vi.fn(),
-      },
-      taskStatus: {
-        findFirst: vi.fn(),
-      },
-      sprint: {
-        findFirst: vi.fn(),
-      },
-      epic: {
-        findFirst: vi.fn(),
-      },
-      milestone: {
-        findFirst: vi.fn(),
-      },
-      taskActivity: {
-        create: vi.fn(),
-      },
-      subtask: {
-        count: vi.fn(),
-        updateMany: vi.fn(),
-      },
-      user: {
-        findUnique: vi.fn(),
-      },
-      project: {
-        findUnique: vi.fn().mockResolvedValue({
-          id: "proj-123",
-          organizationId: "org-123",
-          workspaceId: "ws-123",
-        }),
-        update: vi
-          .fn()
-          .mockResolvedValue({ projectKey: "PROJ", taskSequence: 1 }),
-      },
-      member: {
-        findFirst: vi.fn().mockResolvedValue(null),
-      },
-      workspaceMember: {
-        findFirst: vi.fn().mockResolvedValue(null),
-      },
-      media: {
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-      workflowTransition: {
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-    },
-    mockNotificationService: {
-      handleTaskCreated: vi.fn(),
-      handleTaskUpdated: vi.fn(),
-      handleCommentAdded: vi.fn(),
-      handleCommentReaction: vi.fn(),
-      handleAddedToProject: vi.fn(),
-    },
-  }));
+  vi.hoisted(() => {
+    const taskMock = {
+      create: vi.fn(),
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      updateMany: vi.fn(),
+      findUniqueWithTrashed: vi.fn(),
+      restore: vi.fn(),
+      forceDelete: vi.fn(),
+    };
+    const projectMock = {
+      findUnique: vi.fn().mockResolvedValue({
+        id: "proj-123",
+        organizationId: "org-123",
+      }),
+      update: vi
+        .fn()
+        .mockResolvedValue({ projectKey: "PROJ", taskSequence: 1 }),
+    };
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+    const sprintMock = {
+      findFirst: vi.fn(),
+    };
+
+    return {
+      mockVerifyProjectAccess: vi.fn().mockResolvedValue({
+        userId: "user-123",
+        project: { organizationId: "org-123" },
+      }),
+      prismaMock: {
+        task: taskMock,
+        pMTask: taskMock,
+        taskStatus: {
+          findFirst: vi.fn(),
+        },
+        sprint: sprintMock,
+        pMSprint: sprintMock,
+        epic: {
+          findFirst: vi.fn(),
+        },
+        milestone: {
+          findFirst: vi.fn(),
+        },
+        taskActivity: {
+          create: vi.fn(),
+        },
+        subtask: {
+          count: vi.fn(),
+          updateMany: vi.fn(),
+        },
+        user: {
+          findUnique: vi.fn(),
+        },
+        project: projectMock,
+        pMProject: projectMock,
+        member: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
+        media: {
+          findMany: vi.fn().mockResolvedValue([]),
+        },
+        workflowTransition: {
+          findMany: vi.fn().mockResolvedValue([]),
+        },
+      },
+      mockNotificationService: {
+        handleTaskCreated: vi.fn(),
+        handleTaskUpdated: vi.fn(),
+        handleCommentAdded: vi.fn(),
+        handleCommentReaction: vi.fn(),
+        handleAddedToProject: vi.fn(),
+      },
+    };
+  });
+
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
   resolveSession: vi
     .fn()
@@ -89,11 +95,11 @@ vi.mock("@/lib/prisma", () => ({
   basePrisma: prismaMock,
 }));
 
-vi.mock("../src/app/services/notification.service", () => ({
+vi.mock("../src/modules/core/services/notification.service", () => ({
   notificationService: mockNotificationService,
 }));
 
-import { taskController } from "../src/app/http/controllers/task.controller";
+import { taskController } from "../src/modules/pm/controllers/task.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -287,7 +293,7 @@ describe("taskController", () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: true,
-          message: "Task restored successfully",
+          message: "PMTask restored successfully",
         }),
       );
     });
@@ -308,7 +314,7 @@ describe("taskController", () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: true,
-          message: "Task permanently deleted",
+          message: "PMTask permanently deleted",
         }),
       );
     });

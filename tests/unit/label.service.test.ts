@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { labelService } from "../../src/app/services/label.service";
+import { labelService } from "@/modules/pm/services/label.service";
 
 const { labelRepositoryMock } = vi.hoisted(() => ({
   labelRepositoryMock: {

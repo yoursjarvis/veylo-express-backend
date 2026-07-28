@@ -19,7 +19,6 @@ export const assignRoleSchema = z.object({
   scopeType: z.enum([
     "SYSTEM",
     "ORGANIZATION",
-    "WORKSPACE",
     "DEPARTMENT",
     "PROJECT",
   ]),

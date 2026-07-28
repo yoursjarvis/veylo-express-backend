@@ -18,7 +18,7 @@ import { ok } from "@/utils/http-response";
 
 export const objectiveController = {
   getObjectives: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.workspaceId as string;
+    const organizationId = req.params.organizationId as string;
     const session = await auth.api.getSession({
       headers: betterAuthHeaders(req),
     });
@@ -27,12 +27,12 @@ export const objectiveController = {
       throw new UnauthorizedException();
     }
 
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { organizationId: true },
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
     });
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
+    if (!organization) {
+      throw new NotFoundException("Organization not found");
     }
 
     const { rbacService } = await import("@/modules/admin/services/rbac.service");
@@ -40,8 +40,7 @@ export const objectiveController = {
       session.user.id,
       "goal-okrs:read",
       {
-        organizationId: workspace.organizationId,
-        workspaceId,
+        organizationId,
       },
     );
 
@@ -58,8 +57,7 @@ export const objectiveController = {
         session.user.id,
         "goal-okrs:restore",
         {
-          organizationId: workspace.organizationId,
-          workspaceId,
+          organizationId,
         },
       );
       if (!canRestore) {
@@ -70,7 +68,7 @@ export const objectiveController = {
     }
 
     const objectives = await objectiveService.getObjectives(
-      workspaceId,
+      organizationId,
       withTrashed,
     );
 
@@ -93,12 +91,12 @@ export const objectiveController = {
       throw new UnauthorizedException("No active organization session");
     }
 
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: validatedData.projectId },
-      select: { workspaceId: true, organizationId: true },
+      select: { organizationId: true },
     });
     if (!project) {
-      throw new NotFoundException("Project not found");
+      throw new NotFoundException("PMProject not found");
     }
 
     const { rbacService } = await import("@/modules/admin/services/rbac.service");
@@ -107,7 +105,6 @@ export const objectiveController = {
       "goal-okrs:create",
       {
         organizationId: project.organizationId,
-        workspaceId: project.workspaceId,
         projectId: validatedData.projectId,
       },
     );
@@ -140,7 +137,7 @@ export const objectiveController = {
       where: { id: objectiveId },
       include: {
         project: {
-          select: { workspaceId: true, organizationId: true },
+          select: { organizationId: true },
         },
       },
     });
@@ -154,7 +151,6 @@ export const objectiveController = {
       "goal-okrs:delete",
       {
         organizationId: objective.project.organizationId,
-        workspaceId: objective.project.workspaceId,
         projectId: objective.projectId,
       },
     );
@@ -184,7 +180,7 @@ export const objectiveController = {
       where: { id: objectiveId },
       include: {
         project: {
-          select: { workspaceId: true, organizationId: true },
+          select: { organizationId: true },
         },
       },
     });
@@ -198,7 +194,6 @@ export const objectiveController = {
       "goal-okrs:restore",
       {
         organizationId: objective.project.organizationId,
-        workspaceId: objective.project.workspaceId,
         projectId: objective.projectId,
       },
     );
@@ -228,7 +223,7 @@ export const objectiveController = {
       where: { id: objectiveId },
       include: {
         project: {
-          select: { workspaceId: true, organizationId: true },
+          select: { organizationId: true },
         },
       },
     });
@@ -242,7 +237,6 @@ export const objectiveController = {
       "goal-okrs:force-delete",
       {
         organizationId: objective.project.organizationId,
-        workspaceId: objective.project.workspaceId,
         projectId: objective.projectId,
       },
     );
@@ -272,7 +266,7 @@ export const objectiveController = {
       where: { id: objectiveId },
       include: {
         project: {
-          select: { workspaceId: true, organizationId: true },
+          select: { organizationId: true },
         },
       },
     });
@@ -286,7 +280,6 @@ export const objectiveController = {
       "goal-okrs:update",
       {
         organizationId: objective.project.organizationId,
-        workspaceId: objective.project.workspaceId,
         projectId: objective.projectId,
       },
     );

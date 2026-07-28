@@ -14,11 +14,11 @@ export const slackWebhookRepository = {
     channel?: string | null;
     isActive: boolean;
   }) {
-    const project = await prisma.project.findUnique({
+    const project = await prisma.pMProject.findUnique({
       where: { id: data.projectId },
       select: { organizationId: true },
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new Error("PMProject not found");
     return prisma.slackWebhook.create({
       data: {
         ...data,

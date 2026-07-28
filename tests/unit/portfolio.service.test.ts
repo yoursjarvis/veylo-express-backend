@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 
 import { portfolioService } from "@/modules/pm/services/portfolio.service";
 
@@ -11,7 +11,6 @@ describe("PortfolioService", () => {
         id: "port-1",
         name: "P1",
         description: "D1",
-        workspaceId: "ws-1",
         organizationId: "org-1",
         ownerId: "user-1",
         createdAt: new Date(),
@@ -40,17 +39,17 @@ describe("PortfolioService", () => {
       portfolioMockData,
     );
 
-    const resultActive = await portfolioService.getPortfolios("ws-1");
+    const resultActive = await portfolioService.getPortfolios("org-1");
     expect(resultActive).toHaveLength(1);
     expect(resultActive[0].projects[0].progress).toBe(50);
     expect(resultActive[0].projects[0].delayedTasks).toBe(1);
 
-    const resultTrashed = await portfolioService.getPortfolios("ws-1", {
+    const resultTrashed = await portfolioService.getPortfolios("org-1", {
       withTrashed: true,
     });
     expect(resultTrashed).toHaveLength(1);
 
-    const resultOnlyTrashed = await portfolioService.getPortfolios("ws-1", {
+    const resultOnlyTrashed = await portfolioService.getPortfolios("org-1", {
       onlyTrashed: true,
     });
     expect(resultOnlyTrashed).toHaveLength(1);
@@ -60,7 +59,6 @@ describe("PortfolioService", () => {
     const mockData = {
       id: "port-1",
       name: "P1",
-      workspaceId: "ws-1",
       organizationId: "org-1",
       ownerId: "user-1",
       projects: [
@@ -101,7 +99,6 @@ describe("PortfolioService", () => {
     prismaMock.portfolioProject.createMany.mockResolvedValueOnce({ count: 2 });
 
     const result = await portfolioService.createPortfolio(
-      "ws-1",
       "org-1",
       "user-1",
       {

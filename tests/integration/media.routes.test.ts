@@ -36,7 +36,7 @@ import { rbacService } from "@/modules/admin/services/rbac.service";
 import prisma from "@/lib/prisma";
 
 import { setMockUser } from "../helpers/auth";
-const prismaMock = prisma as unknown;
+const prismaMock = prisma as unknown as Record<string, Record<string, ReturnType<typeof vi.fn>>>;
 import { createUser, createProject } from "../helpers/factories";
 
 describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
@@ -159,65 +159,16 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
     });
   });
 
-  describe("POST /api/v1/media/workspace/:id/icon", () => {
-    it("successfully uploads workspace icon for admin member", async () => {
-      // User is workspace admin
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({
-        id: "ws-member-123",
-        role: "admin",
-      });
-      prismaMock.member.findFirst.mockResolvedValueOnce(null); // orgAdmin is null but workspaceMember is admin
-      prismaMock.workspace.update.mockResolvedValueOnce({ id: "ws-123" });
-
-      const mockMedia = { id: "media-ws-icon" };
-      mockMediaService.addMedia.mockResolvedValueOnce(mockMedia);
-      mockMediaService.getUrl.mockResolvedValueOnce(
-        "http://localhost/icons/ws-icon.png",
-      );
-
-      const res = await request(app)
-        .post("/api/v1/media/workspace/ws-123/icon")
-        .set("Authorization", "Bearer mock-token")
-        .attach("icon", Buffer.from("dummy-icon-content"), "icon.png");
-
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(prismaMock.workspace.update).toHaveBeenCalledWith({
-        where: { id: "ws-123" },
-        data: { icon: "http://localhost/icons/ws-icon.png" },
-      });
-    });
-
-    it("returns 403 Forbidden when member is not workspace admin or org owner/admin", async () => {
-      vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce(null);
-      prismaMock.member.findFirst.mockResolvedValueOnce(null);
-
-      const res = await request(app)
-        .post("/api/v1/media/workspace/ws-123/icon")
-        .set("Authorization", "Bearer mock-token")
-        .attach("icon", Buffer.from("dummy-icon-content"), "icon.png");
-
-      expect(res.status).toBe(403);
-      expect(res.body.message).toBe(
-        "You do not have permission to upload icons for this workspace",
-      );
-    });
-  });
-
   describe("POST /api/v1/media/project/:id/icon", () => {
     it("successfully uploads project icon for admin member", async () => {
       const mockProject = createProject({
         id: "proj-123",
-        workspaceId: "ws-123",
+        organizationId: "org-123",
       });
-      prismaMock.project.findUnique.mockResolvedValueOnce(mockProject);
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce({
-        id: "ws-member-123",
-        role: "admin",
-      });
-      prismaMock.member.findFirst.mockResolvedValueOnce(null);
-      prismaMock.project.update.mockResolvedValueOnce(mockProject);
+      vi.mocked(rbacService.authorize).mockResolvedValueOnce(true);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(mockProject);
+      prismaMock.member.findFirst.mockResolvedValueOnce({ id: "member-123" });
+      prismaMock.pMProject.update.mockResolvedValueOnce(mockProject);
 
       const mockMedia = { id: "media-proj-icon" };
       mockMediaService.addMedia.mockResolvedValueOnce(mockMedia);
@@ -232,14 +183,14 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(prismaMock.project.update).toHaveBeenCalledWith({
+      expect(prismaMock.pMProject.update).toHaveBeenCalledWith({
         where: { id: "proj-123" },
         data: { icon: "http://localhost/icons/proj-icon.png" },
       });
     });
 
-    it("returns 404 Project Not Found when project does not exist", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce(null);
+    it("returns 404 PMProject Not Found when project does not exist", async () => {
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
 
       const res = await request(app)
         .post("/api/v1/media/project/non-existent/icon")
@@ -247,17 +198,16 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
         .attach("icon", Buffer.from("dummy-icon-content"), "icon.png");
 
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe("Project not found");
+      expect(res.body.message).toBe("PMProject not found");
     });
 
     it("returns 403 Forbidden when user does not have permission", async () => {
       vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
       const mockProject = createProject({
         id: "proj-123",
-        workspaceId: "ws-123",
+        organizationId: "org-123",
       });
-      prismaMock.project.findUnique.mockResolvedValueOnce(mockProject);
-      prismaMock.workspaceMember.findFirst.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce(mockProject);
       prismaMock.member.findFirst.mockResolvedValueOnce(null);
 
       const res = await request(app)

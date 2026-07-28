@@ -75,7 +75,7 @@ vi.mock("../src/lib/redis", () => ({
   },
 }));
 
-import { orgController } from "../src/app/http/controllers/org.controller";
+import { orgController } from "../src/modules/admin/controllers/org.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -189,11 +189,10 @@ describe("orgController", () => {
 
       prismaMock.organization.create.mockResolvedValueOnce(createdOrg);
       prismaMock.member.create.mockResolvedValueOnce({ id: "mem-new" });
-      prismaMock.workspace.create.mockResolvedValueOnce(createdWorkspace);
       prismaMock.session.update.mockResolvedValueOnce({ id: "s1" });
 
       const req: unknown = {
-        body: { name: "New Org", slug: "new-org", workspaceName: "New Ws" },
+        body: { name: "New Org", slug: "new-org" },
       };
       const res = createRes();
 
@@ -202,15 +201,11 @@ describe("orgController", () => {
       expect(prismaMock.organization.create).toHaveBeenCalledWith({
         data: { name: "New Org", slug: "new-org", logo: null, ownerId: "u1" },
       });
-      expect(prismaMock.workspace.create).toHaveBeenCalledWith({
-        data: { name: "New Ws", slug: "new-ws", organizationId: "org-new" },
-      });
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith({
         message: "Organization created successfully",
         data: {
           org: createdOrg,
-          workspace: createdWorkspace,
         },
       });
     });
@@ -231,11 +226,8 @@ describe("orgController", () => {
         slug: "new-org",
         logo: null,
       };
-      const createdWorkspace = { id: "ws-new", name: "New Ws", slug: "new-ws" };
-
       prismaMock.organization.create.mockResolvedValueOnce(createdOrg);
       prismaMock.member.create.mockResolvedValueOnce({ id: "mem-new" });
-      prismaMock.workspace.create.mockResolvedValueOnce(createdWorkspace);
       prismaMock.session.update.mockResolvedValueOnce({ id: "s1" });
 
       mockMediaService.addMedia.mockResolvedValueOnce({ id: "media-1" });
@@ -243,7 +235,7 @@ describe("orgController", () => {
       prismaMock.organization.update.mockResolvedValueOnce({});
 
       const req: unknown = {
-        body: { name: "New Org", slug: "new-org", workspaceName: "New Ws" },
+        body: { name: "New Org", slug: "new-org" },
         file: {
           originalname: "logo.png",
           mimetype: "image/png",

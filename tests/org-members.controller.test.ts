@@ -83,7 +83,7 @@ vi.mock("xlsx", () => ({
 
 import { rbacService } from "@/modules/admin/services/rbac.service";
 
-import { orgMembersController } from "../src/app/http/controllers/org-members.controller";
+import { orgMembersController } from "../src/modules/admin/controllers/org-members.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -651,7 +651,7 @@ describe("orgMembersController", () => {
 
     it("updatePhoto updates photo successfully if file uploaded", async () => {
       const { orgMembersService } =
-        await import("../src/app/services/org-members.service");
+        await import("../src/modules/admin/services/org-members.service");
       vi.spyOn(orgMembersService, "updatePhoto").mockResolvedValueOnce(
         "http://example.com/avatar.png",
       );
@@ -685,7 +685,7 @@ describe("orgMembersController", () => {
 
     it("inviteMember triggers error handler for CONFLICT", async () => {
       const { orgMembersService } =
-        await import("../src/app/services/org-members.service");
+        await import("../src/modules/admin/services/org-members.service");
       vi.spyOn(orgMembersService, "verifyAdminAccess").mockResolvedValueOnce(
         {} as unknown,
       );
@@ -719,7 +719,7 @@ describe("orgMembersController", () => {
 
     it("resendInvitation resends successfully", async () => {
       const { orgMembersService } =
-        await import("../src/app/services/org-members.service");
+        await import("../src/modules/admin/services/org-members.service");
       vi.spyOn(orgMembersService, "resendInvitation").mockResolvedValueOnce({
         id: "inv-1",
       });
@@ -744,7 +744,7 @@ describe("orgMembersController", () => {
 
     it("resendInvitation triggers catch block error handler for BAD_REQUEST", async () => {
       const { orgMembersService } =
-        await import("../src/app/services/org-members.service");
+        await import("../src/modules/admin/services/org-members.service");
       vi.spyOn(orgMembersService, "resendInvitation").mockRejectedValueOnce(
         Object.assign(new Error("Invalid link"), { status: "BAD_REQUEST" }),
       );

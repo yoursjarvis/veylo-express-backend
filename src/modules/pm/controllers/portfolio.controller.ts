@@ -14,12 +14,11 @@ import { ok } from "@/utils/http-response";
 
 export const portfolioController = {
   getPortfolios: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.workspaceId as string;
+    const organizationId = req.params.organizationId as string;
     const { activeOrgId, userId } = await resolveSession(req);
 
     const isAllowed = await rbacService.authorize(userId, "portfolio:read", {
       organizationId: activeOrgId,
-      workspaceId,
     });
 
     if (!isAllowed) {
@@ -31,7 +30,7 @@ export const portfolioController = {
     const withTrashed = req.query.withTrashed === "true";
     const onlyTrashed = req.query.onlyTrashed === "true";
 
-    const portfolios = await portfolioService.getPortfolios(workspaceId, {
+    const portfolios = await portfolioService.getPortfolios(organizationId, {
       withTrashed,
       onlyTrashed,
     });
@@ -54,7 +53,6 @@ export const portfolioController = {
 
     const isAllowed = await rbacService.authorize(userId, "portfolio:read", {
       organizationId: activeOrgId,
-      workspaceId: portfolio.workspaceId,
     });
 
     if (!isAllowed) {
@@ -67,12 +65,11 @@ export const portfolioController = {
   }),
 
   createPortfolio: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.workspaceId as string;
+    const organizationId = req.params.organizationId as string;
     const { activeOrgId, userId } = await resolveSession(req);
 
     const isAllowed = await rbacService.authorize(userId, "portfolio:create", {
       organizationId: activeOrgId,
-      workspaceId,
     });
 
     if (!isAllowed) {
@@ -84,8 +81,7 @@ export const portfolioController = {
     const validatedData = portfolioCreateSchema.parse(req.body);
 
     const portfolio = await portfolioService.createPortfolio(
-      workspaceId,
-      activeOrgId,
+      organizationId,
       userId,
       validatedData,
     );
@@ -107,7 +103,6 @@ export const portfolioController = {
 
     const isAllowed = await rbacService.authorize(userId, "portfolio:update", {
       organizationId: activeOrgId,
-      workspaceId: portfolio.workspaceId,
     });
 
     if (!isAllowed) {
@@ -140,7 +135,6 @@ export const portfolioController = {
 
     const isAllowed = await rbacService.authorize(userId, "portfolio:delete", {
       organizationId: activeOrgId,
-      workspaceId: portfolio.workspaceId,
     });
 
     if (!isAllowed) {
@@ -168,7 +162,6 @@ export const portfolioController = {
 
     const isAllowed = await rbacService.authorize(userId, "portfolio:restore", {
       organizationId: activeOrgId,
-      workspaceId: portfolio.workspaceId,
     });
 
     if (!isAllowed) {
@@ -199,7 +192,6 @@ export const portfolioController = {
       "portfolio:force-delete",
       {
         organizationId: activeOrgId,
-        workspaceId: portfolio.workspaceId,
       },
     );
 

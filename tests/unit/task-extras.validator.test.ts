@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   statusSchema,
   statusUpdateSchema,
-} from "../../src/app/http/validators/task-extras.validator";
+} from "@/core/validators/task-extras.validator";
 
 describe("task-extras validators", () => {
   describe("statusSchema", () => {

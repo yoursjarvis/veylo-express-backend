@@ -235,7 +235,6 @@ export const taskExtrasService = {
       );
       const isAllowed = await rbacService.authorize(userId, "task:update", {
         organizationId: activeOrgId,
-        workspaceId: project?.workspaceId,
         projectId: comment.task.projectId,
         taskId: comment.id,
       });

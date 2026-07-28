@@ -34,19 +34,23 @@ const standardMock = () => ({
     .mockImplementation(() => Promise.resolve({ id: "mock-id" })),
 });
 
+const projectMock = standardMock();
+const taskMock = standardMock();
+const sprintMock = standardMock();
+
 export const prismaMock = {
   // Mock transaction interface to execute callbacks using the same mock layer
   $transaction: vi.fn().mockImplementation((cb) => cb(prismaMock)),
   $queryRaw: vi.fn(),
 
   member: standardMock(),
-  workspaceMember: standardMock(),
-  workspace: standardMock(),
   session: {
     ...standardMock(),
     updateMany: vi.fn().mockResolvedValue({ count: 1 }),
   },
-  project: standardMock(),
+  project: projectMock,
+  pMProject: projectMock,
+  userOrganization: standardMock(),
   objective: {
     ...standardMock(),
     findFirstWithTrashed: vi.fn().mockResolvedValue(null),
@@ -64,7 +68,8 @@ export const prismaMock = {
   user: standardMock(),
   organization: standardMock(),
   invitation: standardMock(),
-  task: standardMock(),
+  task: taskMock,
+  pMTask: taskMock,
   taskStatus: standardMock(),
   taskDependency: standardMock(),
   taskActivity: standardMock(),
@@ -75,7 +80,8 @@ export const prismaMock = {
   epic: standardMock(),
   milestone: standardMock(),
   label: standardMock(),
-  sprint: standardMock(),
+  sprint: sprintMock,
+  pMSprint: sprintMock,
   workLog: standardMock(),
   media: standardMock(),
   verification: standardMock(),

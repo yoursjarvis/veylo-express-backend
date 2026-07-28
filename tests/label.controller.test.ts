@@ -24,7 +24,7 @@ const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("@/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
 }));
 
@@ -33,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
   basePrisma: prismaMock,
 }));
 
-import { labelController } from "../src/app/http/controllers/label.controller";
+import { labelController } from "../src/modules/pm/controllers/label.controller";
 
 function createRes() {
   const res: unknown = {};

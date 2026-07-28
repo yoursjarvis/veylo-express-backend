@@ -16,7 +16,7 @@ export const dependencyController = {
 
     await verifyProjectAccess(req, result.projectId, "task:read");
 
-    return ok(res, "Task dependencies fetched successfully", result.data);
+    return ok(res, "PMTask dependencies fetched successfully", result.data);
   }),
 
   createDependency: asyncHandler(async (req: Request, res: Response) => {
@@ -50,7 +50,7 @@ export const dependencyController = {
       userId,
     );
 
-    return ok(res, "Task dependency added successfully", dependency);
+    return ok(res, "PMTask dependency added successfully", dependency);
   }),
 
   deleteDependency: asyncHandler(async (req: Request, res: Response) => {
@@ -76,6 +76,6 @@ export const dependencyController = {
 
     await dependencyService.deleteDependency(dependency, userId);
 
-    return ok(res, "Task dependency deleted successfully");
+    return ok(res, "PMTask dependency deleted successfully");
   }),
 };

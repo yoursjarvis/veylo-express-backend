@@ -5,7 +5,7 @@ export const dependencyService = {
   async getDependencies(taskId: string) {
     const task = await dependencyRepository.findTaskById(taskId);
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     const { blockedBy, blocking } =

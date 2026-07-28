@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { orgService } from "../../src/app/services/org.service";
+import { orgService } from "../../src/modules/admin/services/org.service";
 
 const { orgRepositoryMock } = vi.hoisted(() => ({
   orgRepositoryMock: {
@@ -8,7 +8,7 @@ const { orgRepositoryMock } = vi.hoisted(() => ({
     findSessionById: vi.fn(),
     findOwnerMember: vi.fn(),
     findOrgBySlug: vi.fn(),
-    createOrganizationWithOwnerAndWorkspace: vi.fn(),
+    createOrganizationWithOwner: vi.fn(),
     updateOrgLogo: vi.fn(),
   },
 }));
@@ -45,11 +45,10 @@ vi.mock("@/lib/logger", () => ({
 describe("OrgService", () => {
   const userId = "user-1";
   const session = { id: "session-1", token: "token-abc" };
-  const data = { name: "Acme Inc", slug: "acme", workspaceName: "Default" };
+  const data = { name: "Acme Inc", slug: "acme" };
 
   const mockOrgResult = {
     org: { id: "org-1", name: "Acme Inc", logo: null },
-    workspace: { id: "ws-1" },
   };
 
   beforeEach(() => {
@@ -110,7 +109,7 @@ describe("OrgService", () => {
     });
     orgRepositoryMock.findOwnerMember.mockResolvedValueOnce(null);
     orgRepositoryMock.findOrgBySlug.mockResolvedValueOnce(null);
-    orgRepositoryMock.createOrganizationWithOwnerAndWorkspace.mockResolvedValueOnce(
+    orgRepositoryMock.createOrganizationWithOwner.mockResolvedValueOnce(
       mockOrgResult,
     );
     redisMock.del.mockResolvedValue(undefined);
@@ -118,11 +117,10 @@ describe("OrgService", () => {
     const result = await orgService.setupOrganization(userId, session, data);
 
     expect(
-      orgRepositoryMock.createOrganizationWithOwnerAndWorkspace,
+      orgRepositoryMock.createOrganizationWithOwner,
     ).toHaveBeenCalledWith({
       name: data.name,
       slug: data.slug,
-      workspaceName: data.workspaceName,
       userId,
       sessionId: session.id,
     });
@@ -137,7 +135,7 @@ describe("OrgService", () => {
     });
     orgRepositoryMock.findOwnerMember.mockResolvedValueOnce(null);
     orgRepositoryMock.findOrgBySlug.mockResolvedValueOnce(null);
-    orgRepositoryMock.createOrganizationWithOwnerAndWorkspace.mockResolvedValueOnce(
+    orgRepositoryMock.createOrganizationWithOwner.mockResolvedValueOnce(
       { ...mockOrgResult },
     );
     mediaServiceMock.addMedia.mockResolvedValueOnce({
@@ -180,7 +178,7 @@ describe("OrgService", () => {
     });
     orgRepositoryMock.findOwnerMember.mockResolvedValueOnce(null);
     orgRepositoryMock.findOrgBySlug.mockResolvedValueOnce(null);
-    orgRepositoryMock.createOrganizationWithOwnerAndWorkspace.mockResolvedValueOnce(
+    orgRepositoryMock.createOrganizationWithOwner.mockResolvedValueOnce(
       mockOrgResult,
     );
     mediaServiceMock.addMedia.mockRejectedValueOnce(new Error("S3 error"));
@@ -211,7 +209,7 @@ describe("OrgService", () => {
     });
     orgRepositoryMock.findOwnerMember.mockResolvedValueOnce(null);
     orgRepositoryMock.findOrgBySlug.mockResolvedValueOnce(null);
-    orgRepositoryMock.createOrganizationWithOwnerAndWorkspace.mockResolvedValueOnce(
+    orgRepositoryMock.createOrganizationWithOwner.mockResolvedValueOnce(
       mockOrgResult,
     );
     redisMock.del.mockRejectedValue(new Error("Redis down"));
@@ -224,7 +222,6 @@ describe("OrgService", () => {
   it("skips logo update when generateUrl returns null/falsy", async () => {
     const freshResult = {
       org: { id: "org-1", name: "Acme Inc", logo: null },
-      workspace: { id: "ws-1" },
     };
     orgRepositoryMock.findUserById.mockResolvedValueOnce({ id: userId });
     orgRepositoryMock.findSessionById.mockResolvedValueOnce({
@@ -232,7 +229,7 @@ describe("OrgService", () => {
     });
     orgRepositoryMock.findOwnerMember.mockResolvedValueOnce(null);
     orgRepositoryMock.findOrgBySlug.mockResolvedValueOnce(null);
-    orgRepositoryMock.createOrganizationWithOwnerAndWorkspace.mockResolvedValueOnce(
+    orgRepositoryMock.createOrganizationWithOwner.mockResolvedValueOnce(
       freshResult,
     );
     mediaServiceMock.addMedia.mockResolvedValueOnce({

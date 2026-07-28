@@ -83,7 +83,7 @@ const DEFAULT_STATUSES: Record<
 
 export const projectService = {
   async createProject(
-    workspaceId: string,
+    organizationId: string,
     activeOrgId: string,
     data: {
       title: string;
@@ -95,11 +95,11 @@ export const projectService = {
     },
     userId?: string,
   ) {
-    const existingProject = await prisma.project.findUnique({
+    const existingProject = await prisma.pMProject.findUnique({
       where: { projectKey: data.projectKey },
     });
     if (existingProject) {
-      throw new BadRequestException("Project Key already exists");
+      throw new BadRequestException("PMProject Key already exists");
     }
 
     const templateSlug = data.template;
@@ -131,9 +131,8 @@ export const projectService = {
         DEFAULT_STATUSES[templateSlug] || DEFAULT_STATUSES["simple"];
     }
 
-    // Retrieve workspace to get its organizationId
-    const workspace = await projectRepository.findWorkspaceById(workspaceId);
-    const organizationId = workspace?.organizationId ?? activeOrgId;
+    // Use organizationId directly (workspace layer removed)
+    const resolvedOrgId = activeOrgId;
 
     // Populate default colors and weights for resolved statuses
     const finalizedStatuses = resolvedStatuses.map((s) => {
@@ -158,8 +157,7 @@ export const projectService = {
         icon: data.icon,
         template: templateSlug,
         teamMode: resolvedTeamMode,
-        workspaceId,
-        organizationId,
+        organizationId: resolvedOrgId,
       },
       finalizedStatuses,
       resolvedCustomFields,
@@ -228,13 +226,13 @@ export const projectService = {
   async getProjectTemplateBySlug(slug: string) {
     const template = await projectRepository.findTemplateBySlug(slug);
     if (!template) {
-      throw new NotFoundException("Project template not found");
+      throw new NotFoundException("PMProject template not found");
     }
     return template;
   },
 
   getProjects(
-    workspaceId: string,
+    organizationId: string,
     canSeeAll: boolean,
     userId: string,
     filters?: {
@@ -252,7 +250,7 @@ export const projectService = {
     },
   ) {
     return projectRepository.getProjects(
-      workspaceId,
+      organizationId,
       canSeeAll,
       userId,
       filters,
@@ -292,7 +290,7 @@ export const projectService = {
   async getProject(projectId: string) {
     const projectDetails = await projectRepository.getProjectDetails(projectId);
     if (!projectDetails) {
-      throw new NotFoundException("Project not found");
+      throw new NotFoundException("PMProject not found");
     }
     return projectDetails;
   },
@@ -309,7 +307,7 @@ export const projectService = {
     const project =
       await projectRepository.findProjectByIdWithTrashed(projectId);
     if (!project) {
-      throw new NotFoundException("Project not found");
+      throw new NotFoundException("PMProject not found");
     }
     return projectRepository.restoreProject(projectId);
   },
@@ -318,7 +316,7 @@ export const projectService = {
     const project =
       await projectRepository.findProjectByIdWithTrashed(projectId);
     if (!project) {
-      throw new NotFoundException("Project not found");
+      throw new NotFoundException("PMProject not found");
     }
     return projectRepository.forceDeleteProject(projectId);
   },
@@ -330,7 +328,7 @@ export const projectService = {
 
   async addProjectMembers(
     projectId: string,
-    projectWorkspaceId: string | null,
+    projectOrgId: string | null,
     userIds: string[],
     adderId: string,
   ) {
@@ -338,14 +336,14 @@ export const projectService = {
       throw new BadRequestException("User IDs are required");
     }
 
-    // Verify all users are members of the Workspace
-    const workspaceMembers = await projectRepository.findWorkspaceMembers(
-      projectWorkspaceId,
+    // Verify all users are members of the Organization
+    const orgMembers = await projectRepository.findOrgMembers(
+      projectOrgId,
       userIds,
     );
-    if (workspaceMembers.length !== userIds.length) {
+    if (orgMembers.length !== userIds.length) {
       throw new BadRequestException(
-        "One or more users are not members of this workspace. Assign them to the workspace first.",
+        "One or more users are not members of this organization.",
       );
     }
 
@@ -521,7 +519,7 @@ export const projectService = {
     }
 
     const media = await mediaService.addMedia(
-      "Project",
+      "PMProject",
       projectId,
       {
         buffer: file.buffer,
@@ -548,7 +546,7 @@ export const projectService = {
 
   async getProjectFiles(projectId: string) {
     const mediaFiles = await mediaService.getMedia(
-      "Project",
+      "PMProject",
       projectId,
       "project_files",
     );

@@ -4,25 +4,16 @@ import { Prisma } from "../../../../generated/prisma/client.js";
 
 export const taskRepository = {
   async findTaskById(taskId: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id: taskId },
     });
   },
 
   async findTaskDetails(taskId: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id: taskId },
       include: {
         status: true,
-        assignee: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-        reporter: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-        creator: {
-          select: { id: true, name: true, image: true, email: true },
-        },
         epic: true,
         milestone: true,
         labels: {
@@ -32,8 +23,7 @@ export const taskRepository = {
         },
         subtasks: {
           include: {
-            assignee: { select: { id: true, name: true, image: true } },
-            reporter: { select: { id: true, name: true, image: true } },
+            status: true,
           },
           orderBy: { createdAt: "asc" },
         },
@@ -53,9 +43,6 @@ export const taskRepository = {
         },
         comments: {
           include: {
-            user: {
-              select: { id: true, name: true, image: true, email: true },
-            },
             reactions: {
               select: {
                 id: true,
@@ -67,9 +54,6 @@ export const taskRepository = {
           orderBy: { createdAt: "desc" },
         },
         activityLogs: {
-          include: {
-            user: { select: { id: true, name: true } },
-          },
           orderBy: { createdAt: "desc" },
         },
       },
@@ -77,12 +61,10 @@ export const taskRepository = {
   },
 
   async findTaskWithRelations(taskId: string) {
-    return prisma.task.findUnique({
+    return prisma.pMTask.findUnique({
       where: { id: taskId },
       include: {
         status: true,
-        assignee: true,
-        reporter: true,
         sprint: true,
         epic: true,
         milestone: true,
@@ -97,7 +79,7 @@ export const taskRepository = {
   },
 
   findSprintById(sprintId: string, projectId: string) {
-    return prisma.sprint.findFirst({
+    return prisma.pMSprint.findFirst({
       where: { id: sprintId, projectId },
     });
   },
@@ -115,24 +97,18 @@ export const taskRepository = {
   },
 
   async incrementTaskSequence(projectId: string) {
-    return prisma.project.update({
+    return prisma.pMProject.update({
       where: { id: projectId },
       data: { taskSequence: { increment: 1 } },
       select: { projectKey: true, taskSequence: true },
     });
   },
 
-  createTask(data: Prisma.TaskUncheckedCreateInput) {
-    return prisma.task.create({
+  createTask(data: Prisma.PMTaskUncheckedCreateInput) {
+    return prisma.pMTask.create({
       data,
       include: {
         status: true,
-        assignee: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-        reporter: {
-          select: { id: true, name: true, image: true, email: true },
-        },
         epic: true,
         milestone: true,
         labels: {
@@ -144,17 +120,11 @@ export const taskRepository = {
     });
   },
 
-  getTasks(whereClause: Prisma.TaskWhereInput) {
-    return prisma.task.findMany({
+  getTasks(whereClause: Prisma.PMTaskWhereInput) {
+    return prisma.pMTask.findMany({
       where: whereClause,
       include: {
         status: true,
-        assignee: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-        reporter: {
-          select: { id: true, name: true, image: true, email: true },
-        },
         epic: true,
         milestone: true,
         sprint: true,
@@ -169,9 +139,6 @@ export const taskRepository = {
         subtasks: {
           include: {
             status: true,
-            assignee: {
-              select: { id: true, name: true, image: true, email: true },
-            },
           },
           orderBy: [{ position: "asc" }, { createdAt: "desc" }],
         },
@@ -195,7 +162,7 @@ export const taskRepository = {
   },
 
   countIncompleteSubtasks(taskId: string) {
-    return prisma.task.count({
+    return prisma.pMTask.count({
       where: { parentTaskId: taskId, status: { category: { not: "done" } } },
     });
   },
@@ -205,7 +172,7 @@ export const taskRepository = {
       where: { projectId, category: "done" },
     });
     if (doneStatus) {
-      return prisma.task.updateMany({
+      return prisma.pMTask.updateMany({
         where: { parentTaskId: taskId, status: { category: { not: "done" } } },
         data: { statusId: doneStatus.id },
       });
@@ -219,18 +186,12 @@ export const taskRepository = {
     });
   },
 
-  updateTask(taskId: string, updateData: Prisma.TaskUncheckedUpdateInput) {
-    return prisma.task.update({
+  updateTask(taskId: string, updateData: Prisma.PMTaskUncheckedUpdateInput) {
+    return prisma.pMTask.update({
       where: { id: taskId },
       data: updateData,
       include: {
         status: true,
-        assignee: {
-          select: { id: true, name: true, image: true, email: true },
-        },
-        reporter: {
-          select: { id: true, name: true, image: true, email: true },
-        },
         epic: true,
         milestone: true,
         labels: {
@@ -243,25 +204,25 @@ export const taskRepository = {
   },
 
   deleteTask(taskId: string) {
-    return prisma.task.delete({
+    return prisma.pMTask.delete({
       where: { id: taskId },
     });
   },
 
   findTaskByIdWithTrashed(taskId: string) {
-    return prisma.task.findUniqueWithTrashed({
+    return prisma.pMTask.findUniqueWithTrashed({
       where: { id: taskId },
     });
   },
 
   restoreTask(taskId: string) {
-    return prisma.task.restore({
+    return prisma.pMTask.restore({
       where: { id: taskId },
     });
   },
 
   forceDeleteTask(taskId: string) {
-    return prisma.task.forceDelete({
+    return prisma.pMTask.forceDelete({
       where: { id: taskId },
     });
   },
@@ -280,7 +241,7 @@ export const taskRepository = {
   },
 
   findProjectById(projectId: string) {
-    return prisma.project.findUnique({
+    return prisma.pMProject.findUnique({
       where: { id: projectId },
     });
   },
@@ -294,13 +255,8 @@ export const taskRepository = {
     });
   },
 
-  findWorkspaceMember(workspaceId: string | null, userId: string) {
-    if (!workspaceId) return null;
-    return prisma.workspaceMember.findFirst({
-      where: {
-        workspaceId,
-        userId,
-      },
-    });
+  findWorkspaceMember(organizationId: string | null, userId: string) {
+    if (!organizationId) return null;
+    return this.findMember(organizationId, userId);
   },
 };

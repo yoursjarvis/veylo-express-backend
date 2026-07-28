@@ -40,14 +40,14 @@ const { mockVerifyProjectAccess, mockNotificationService } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
   resolveSession: vi
     .fn()
     .mockResolvedValue({ activeOrgId: "org-123", userId: "u1" }),
 }));
 
-vi.mock("../../src/app/services/notification.service", () => ({
+vi.mock("../../src/modules/core/services/notification.service", () => ({
   notificationService: mockNotificationService,
 }));
 
@@ -64,7 +64,7 @@ describe("Task API Endpoint Integration Tests (/api/v1/tasks)", () => {
   describe("POST /api/v1/projects/:projectId/tasks", () => {
     it("creates task successfully", async () => {
       prismaMock.taskStatus.findFirst.mockResolvedValueOnce({ id: "status-1" });
-      prismaMock.project.update.mockResolvedValueOnce({
+      prismaMock.pMProject.update.mockResolvedValueOnce({
         projectKey: "PROJ",
         taskSequence: 1,
       });
@@ -86,10 +86,9 @@ describe("Task API Endpoint Integration Tests (/api/v1/tasks)", () => {
 
   describe("GET /api/v1/projects/:projectId/tasks", () => {
     it("fetches tasks successfully", async () => {
-      prismaMock.project.findUnique.mockResolvedValueOnce({
+      prismaMock.pMProject.findUnique.mockResolvedValueOnce({
         id: "p1",
         organizationId: "org-123",
-        workspaceId: "ws-123",
       });
       prismaMock.task.findMany.mockResolvedValueOnce([{ id: "t1" }]);
 

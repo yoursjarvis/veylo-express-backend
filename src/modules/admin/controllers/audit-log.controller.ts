@@ -13,7 +13,7 @@ import { ok } from "@/utils/http-response";
 
 export const auditLogController = {
   /**
-   * Get paginated audit logs for a workspace with robust filtering.
+   * Get paginated audit logs for an organization with robust filtering.
    */
   getLogs: asyncHandler(async (req: Request, res: Response) => {
     const session = await auth.api.getSession({
@@ -24,14 +24,14 @@ export const auditLogController = {
       throw new UnauthorizedException();
     }
 
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
 
     // Check permission to read audit logs
     const isAllowed = await rbacService.authorize(
       session.user.id,
       "audit-log:read",
       {
-        workspaceId,
+        organizationId,
       },
     );
 
@@ -70,7 +70,7 @@ export const auditLogController = {
         : [String(req.query.entityTypes)];
     }
 
-    const logs = await auditLogService.getLogs(workspaceId, filters);
+    const logs = await auditLogService.getLogs(organizationId, filters);
 
     return ok(res, "Audit logs fetched successfully", logs);
   }),
@@ -87,7 +87,7 @@ export const auditLogController = {
       throw new UnauthorizedException();
     }
 
-    const workspaceId = req.params.id as string;
+    const organizationId = req.params.id as string;
     const activeOrgId = session.session.activeOrganizationId;
 
     if (!activeOrgId) {
@@ -99,7 +99,7 @@ export const auditLogController = {
       session.user.id,
       "audit-log:export",
       {
-        workspaceId,
+        organizationId,
       },
     );
 
@@ -113,8 +113,7 @@ export const auditLogController = {
     const filters: AuditLogFilters = req.body || {};
 
     const result = await auditLogService.queueExport(
-      workspaceId,
-      activeOrgId,
+      organizationId,
       session.user.id,
       filters,
     );
@@ -231,7 +230,6 @@ export const auditLogController = {
     const filters: AuditLogFilters = req.body || {};
 
     const result = await auditLogService.queueExport(
-      undefined, // workspaceId is undefined for org logs
       activeOrgId,
       session.user.id,
       filters,

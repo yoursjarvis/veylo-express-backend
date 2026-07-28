@@ -1,84 +1,88 @@
 import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
 const { mockVerifyProjectAccess, prismaMock, mockNotificationService } =
-  vi.hoisted(() => ({
-    mockVerifyProjectAccess: vi.fn().mockResolvedValue({
-      userId: "user-123",
-      activeOrgId: "org-123",
-      project: { organizationId: "org-123" },
-    }),
-    prismaMock: {
-      taskStatus: {
-        findFirst: vi.fn(),
-        create: vi.fn(),
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-      },
-      task: {
-        count: vi.fn(),
-        findUnique: vi.fn(),
-        update: vi.fn(),
-        create: vi.fn(),
-      },
-      project: {
-        update: vi.fn().mockResolvedValue({ taskSequence: 2 }),
-        findUnique: vi.fn(),
-      },
-      subtask: {
-        create: vi.fn(),
-        findUnique: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-      },
-      taskActivity: {
-        create: vi.fn(),
-      },
-      comment: {
-        create: vi.fn(),
-        findUnique: vi.fn(),
-        delete: vi.fn(),
-        update: vi.fn(),
-      },
-      member: {
-        findFirst: vi.fn(),
-      },
-      workspaceMember: {
-        findFirst: vi.fn(),
-      },
-      customFieldDefinition: {
-        findFirst: vi.fn(),
-        create: vi.fn(),
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        delete: vi.fn(),
-        findUniqueWithTrashed: vi.fn(),
-        restore: vi.fn(),
-        forceDelete: vi.fn(),
-      },
-      commentReaction: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        delete: vi.fn(),
-        create: vi.fn(),
-      },
-    },
-    mockNotificationService: {
-      handleCommentAdded: vi.fn(),
-      handleCommentReaction: vi.fn(),
-      handleAddedToProject: vi.fn(),
-      handleTaskCreated: vi.fn(),
-      handleTaskUpdated: vi.fn(),
-    },
-  }));
+  vi.hoisted(() => {
+    const taskMock = {
+      count: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      create: vi.fn(),
+    };
+    const projectMock = {
+      update: vi.fn().mockResolvedValue({ taskSequence: 2 }),
+      findUnique: vi.fn(),
+    };
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+    return {
+      mockVerifyProjectAccess: vi.fn().mockResolvedValue({
+        userId: "user-123",
+        activeOrgId: "org-123",
+        project: { organizationId: "org-123" },
+      }),
+      prismaMock: {
+        taskStatus: {
+          findFirst: vi.fn(),
+          create: vi.fn(),
+          findMany: vi.fn(),
+          findUnique: vi.fn(),
+          update: vi.fn(),
+          delete: vi.fn(),
+        },
+        task: taskMock,
+        pMTask: taskMock,
+        project: projectMock,
+        pMProject: projectMock,
+        subtask: {
+          create: vi.fn(),
+          findUnique: vi.fn(),
+          update: vi.fn(),
+          delete: vi.fn(),
+        },
+        taskActivity: {
+          create: vi.fn(),
+        },
+        comment: {
+          create: vi.fn(),
+          findUnique: vi.fn(),
+          delete: vi.fn(),
+          update: vi.fn(),
+        },
+        member: {
+          findFirst: vi.fn(),
+        },
+        customFieldDefinition: {
+          findFirst: vi.fn(),
+          create: vi.fn(),
+          findMany: vi.fn(),
+          findUnique: vi.fn(),
+          delete: vi.fn(),
+          findUniqueWithTrashed: vi.fn(),
+          restore: vi.fn(),
+          forceDelete: vi.fn(),
+        },
+        commentReaction: {
+          findMany: vi.fn(),
+          findUnique: vi.fn(),
+          delete: vi.fn(),
+          create: vi.fn(),
+        },
+      },
+      mockNotificationService: {
+        handleCommentAdded: vi.fn(),
+        handleCommentReaction: vi.fn(),
+        handleAddedToProject: vi.fn(),
+        handleTaskCreated: vi.fn(),
+        handleTaskUpdated: vi.fn(),
+      },
+    };
+  });
+
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
 }));
 
@@ -86,11 +90,11 @@ vi.mock("@/lib/prisma", () => ({
   default: prismaMock,
   basePrisma: prismaMock,
 }));
-vi.mock("../src/app/services/notification.service", () => ({
+vi.mock("../src/modules/core/services/notification.service", () => ({
   notificationService: mockNotificationService,
 }));
 
-import { taskExtrasController } from "../src/app/http/controllers/task-extras.controller";
+import { taskExtrasController } from "../src/modules/pm/controllers/task-extras.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -429,7 +433,7 @@ describe("taskExtrasController", () => {
       });
       prismaMock.commentReaction.findMany.mockResolvedValueOnce([
         {
-          user: { id: "u1", name: "Alice" },
+          userId: "u1",
         },
       ]);
 
@@ -442,7 +446,7 @@ describe("taskExtrasController", () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: true,
-          data: [{ id: "u1", name: "Alice" }],
+          data: ["u1"],
         }),
       );
     });

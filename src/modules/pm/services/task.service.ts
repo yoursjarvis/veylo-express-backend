@@ -182,29 +182,16 @@ export const taskService = {
 
     // KPI point awarding if created in Done category status
     try {
-      const project = await prisma.project.findUnique({
-        where: { id: projectId },
-        select: {
-          workspace: {
-            select: {
-              id: true,
-              kpiEnabled: true,
-            },
-          },
-        },
-      });
-
-      if (project?.workspace?.kpiEnabled && status.category === "done") {
+      if (true && status.category === "done") {
         const estimatedPoints = data.estimatedPoints ?? 0;
         if (estimatedPoints > 0 && data.assigneeId) {
           await prisma.kpiLedgerEntry.create({
             data: {
               userId: data.assigneeId,
               taskId: task.id,
-              workspaceId: project.workspace.id,
               organizationId,
               points: estimatedPoints,
-              reason: `Task Completed (Created in Done state): ${task.taskKey} - ${task.title}`,
+              reason: `PMTask Completed (Created in Done state): ${task.taskKey} - ${task.title}`,
             },
           });
           await taskRepository.updateTask(task.id, {
@@ -249,7 +236,7 @@ export const taskService = {
     } = query;
 
     const project = await taskRepository.findProjectById(projectId);
-    if (!project) throw new NotFoundException("Project not found");
+    if (!project) throw new NotFoundException("PMProject not found");
 
     let isAdmin = false;
     if (userId) {
@@ -257,18 +244,14 @@ export const taskService = {
         project.organizationId,
         userId,
       ));
-      const isWorkspaceAdmin = !!(await taskRepository.findWorkspaceMember(
-        project.workspaceId,
-        userId,
-      ));
-      isAdmin = isOrgAdmin || isWorkspaceAdmin;
+      isAdmin = isOrgAdmin;
     }
 
     const whereClause: {
       projectId: string;
       deletedAt: null;
       parentTaskId: null;
-      AND?: Prisma.TaskWhereInput[];
+      AND?: Prisma.PMTaskWhereInput[];
       [key: string]: unknown;
     } = {
       projectId,
@@ -344,7 +327,7 @@ export const taskService = {
     if (query.filters) {
       try {
         const filters = JSON.parse(query.filters as string);
-        const andConditions: Prisma.TaskWhereInput[] = [];
+        const andConditions: Prisma.PMTaskWhereInput[] = [];
         for (const filter of filters) {
           const { field, operator, values } = filter;
           if (!field || !operator) continue;
@@ -458,7 +441,7 @@ export const taskService = {
   async getTask(taskId: string, userId?: string) {
     const task = await taskRepository.findTaskDetails(taskId);
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     if (task.isPrivate && userId) {
@@ -467,7 +450,6 @@ export const taskService = {
       const { rbacService } = await import("@/modules/admin/services/rbac.service");
       const isAllowed = await rbacService.authorize(userId, "task:read", {
         organizationId: task.organizationId,
-        workspaceId: project?.workspaceId,
         projectId: task.projectId,
         taskId: task.id,
       });
@@ -505,14 +487,14 @@ export const taskService = {
   async updateTask(taskId: string, userId: string, data: TaskUpdateRequest) {
     const existingTask = await taskRepository.findTaskWithRelations(taskId);
     if (!existingTask) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     const oldTaskInfo = {
       statusId: existingTask.statusId,
       statusName: existingTask.status.name,
       assigneeId: existingTask.assigneeId,
-      assigneeName: existingTask.assignee?.name,
+      assigneeName: (existingTask as any).assignee?.name,
       description: existingTask.description,
     };
 
@@ -606,7 +588,7 @@ export const taskService = {
         taskId,
         userId,
         "assignee_changed",
-        existingTask.assignee?.name || "Unassigned",
+        (existingTask as any).assignee?.name || "Unassigned",
         assigneeName,
       );
     }
@@ -631,7 +613,7 @@ export const taskService = {
         taskId,
         userId,
         "reporter_changed",
-        existingTask.reporter?.name || "Unassigned",
+        (existingTask as any).reporter?.name || "Unassigned",
         reporterName,
       );
     }
@@ -759,19 +741,7 @@ export const taskService = {
 
     // KPI point calculation
     try {
-      const project = await prisma.project.findUnique({
-        where: { id: existingTask.projectId },
-        select: {
-          workspace: {
-            select: {
-              id: true,
-              kpiEnabled: true,
-            },
-          },
-        },
-      });
-
-      if (project?.workspace?.kpiEnabled) {
+      if (true) {
         const oldCategory = existingTask.status.category;
         let newCategory = oldCategory;
         if (data.statusId && data.statusId !== existingTask.statusId) {
@@ -802,10 +772,9 @@ export const taskService = {
               data: {
                 userId: newAssigneeId,
                 taskId,
-                workspaceId: project.workspace.id,
                 organizationId: existingTask.organizationId,
                 points: currentEstPoints,
-                reason: `Task Completed: ${existingTask.taskKey} - ${data.title || existingTask.title}`,
+                reason: `PMTask Completed: ${existingTask.taskKey} - ${data.title || existingTask.title}`,
               },
             });
             updateData.awardedPoints = currentEstPoints;
@@ -817,10 +786,9 @@ export const taskService = {
               data: {
                 userId: oldAssigneeId,
                 taskId,
-                workspaceId: project.workspace.id,
                 organizationId: existingTask.organizationId,
                 points: -pointsToDeduct,
-                reason: `Task Reopened: ${existingTask.taskKey} - ${data.title || existingTask.title}`,
+                reason: `PMTask Reopened: ${existingTask.taskKey} - ${data.title || existingTask.title}`,
               },
             });
           }
@@ -834,10 +802,9 @@ export const taskService = {
               data: {
                 userId: oldAssigneeId,
                 taskId,
-                workspaceId: project.workspace.id,
                 organizationId: existingTask.organizationId,
                 points: -pointsToDeduct,
-                reason: `Task Reassigned (Points Removed): ${existingTask.taskKey} - ${data.title || existingTask.title}`,
+                reason: `PMTask Reassigned (Points Removed): ${existingTask.taskKey} - ${data.title || existingTask.title}`,
               },
             });
           }
@@ -847,10 +814,9 @@ export const taskService = {
               data: {
                 userId: newAssigneeId,
                 taskId,
-                workspaceId: project.workspace.id,
                 organizationId: existingTask.organizationId,
                 points: pointsToAward,
-                reason: `Task Reassigned (Points Awarded): ${existingTask.taskKey} - ${data.title || existingTask.title}`,
+                reason: `PMTask Reassigned (Points Awarded): ${existingTask.taskKey} - ${data.title || existingTask.title}`,
               },
             });
             updateData.awardedPoints = pointsToAward;
@@ -869,10 +835,9 @@ export const taskService = {
               data: {
                 userId: newAssigneeId,
                 taskId,
-                workspaceId: project.workspace.id,
                 organizationId: existingTask.organizationId,
                 points: adjustment,
-                reason: `Task points adjusted: ${existingTask.taskKey} - ${data.title || existingTask.title}`,
+                reason: `PMTask points adjusted: ${existingTask.taskKey} - ${data.title || existingTask.title}`,
               },
             });
           }
@@ -928,7 +893,7 @@ export const taskService = {
   async deleteTask(taskId: string, userId: string) {
     const task = await taskRepository.findTaskById(taskId);
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     await taskRepository.deleteTask(taskId);
@@ -939,7 +904,7 @@ export const taskService = {
   async restoreTask(taskId: string, userId: string) {
     const task = await taskRepository.findTaskByIdWithTrashed(taskId);
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     await taskRepository.restoreTask(taskId);
@@ -950,7 +915,7 @@ export const taskService = {
   async forceDeleteTask(taskId: string, _userId: string) {
     const task = await taskRepository.findTaskByIdWithTrashed(taskId);
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     await taskRepository.forceDeleteTask(taskId);

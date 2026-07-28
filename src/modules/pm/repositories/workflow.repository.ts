@@ -41,7 +41,6 @@ export const workflowRepository = {
       include: {
         fromStatus: true,
         toStatus: true,
-        requiredRole: true,
       },
     });
   },
@@ -54,7 +53,6 @@ export const workflowRepository = {
       },
       include: {
         toStatus: true,
-        requiredRole: true,
       },
     });
   },

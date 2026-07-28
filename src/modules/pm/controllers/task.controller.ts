@@ -34,7 +34,7 @@ export const taskController = {
       validatedData,
     );
 
-    return ok(res, "Task created successfully", task);
+    return ok(res, "PMTask created successfully", task);
   }),
 
   getTasks: asyncHandler(async (req: Request, res: Response) => {
@@ -54,7 +54,7 @@ export const taskController = {
     // Verify project access
     await verifyProjectAccess(req, task.projectId, "task:read");
 
-    return ok(res, "Task details fetched successfully", task);
+    return ok(res, "PMTask details fetched successfully", task);
   }),
 
   updateTask: asyncHandler(async (req: Request, res: Response) => {
@@ -71,7 +71,7 @@ export const taskController = {
       validatedData,
     );
 
-    return ok(res, "Task updated successfully", updatedTask);
+    return ok(res, "PMTask updated successfully", updatedTask);
   }),
 
   deleteTask: asyncHandler(async (req: Request, res: Response) => {
@@ -83,7 +83,7 @@ export const taskController = {
 
     await taskService.deleteTask(taskId, userId);
 
-    return ok(res, "Task deleted successfully");
+    return ok(res, "PMTask deleted successfully");
   }),
 
   uploadAttachment: asyncHandler(async (req: Request, res: Response) => {
@@ -142,14 +142,14 @@ export const taskController = {
     const task = await taskRepository.findTaskByIdWithTrashed(taskId);
 
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     await verifyProjectAccess(req, task.projectId, "task:restore");
 
     await taskService.restoreTask(taskId, userId);
 
-    return ok(res, "Task restored successfully");
+    return ok(res, "PMTask restored successfully");
   }),
 
   forceDeleteTask: asyncHandler(async (req: Request, res: Response) => {
@@ -158,13 +158,13 @@ export const taskController = {
     const task = await taskRepository.findTaskByIdWithTrashed(taskId);
 
     if (!task) {
-      throw new NotFoundException("Task not found");
+      throw new NotFoundException("PMTask not found");
     }
 
     await verifyProjectAccess(req, task.projectId, "task:force-delete");
 
     await taskService.forceDeleteTask(taskId, userId);
 
-    return ok(res, "Task permanently deleted");
+    return ok(res, "PMTask permanently deleted");
   }),
 };

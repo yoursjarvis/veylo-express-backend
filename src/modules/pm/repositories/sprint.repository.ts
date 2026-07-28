@@ -10,13 +10,13 @@ export const sprintRepository = {
     endDate?: Date | null;
     status: string;
   }) {
-    return prisma.sprint.create({
+    return prisma.pMSprint.create({
       data,
     });
   },
 
   async findByProjectId(projectId: string) {
-    return prisma.sprint.findMany({
+    return prisma.pMSprint.findMany({
       where: { projectId },
       include: {
         _count: {
@@ -28,19 +28,18 @@ export const sprintRepository = {
   },
 
   async findById(id: string) {
-    return prisma.sprint.findUnique({
+    return prisma.pMSprint.findUnique({
       where: { id },
     });
   },
 
   async findByIdWithTasks(id: string) {
-    return prisma.sprint.findUnique({
+    return prisma.pMSprint.findUnique({
       where: { id },
       include: {
         tasks: {
           include: {
             status: true,
-            assignee: { select: { id: true, name: true, image: true } },
           },
         },
       },
@@ -48,19 +47,19 @@ export const sprintRepository = {
   },
 
   async findFirstActiveByProjectId(projectId: string) {
-    return prisma.sprint.findFirst({
+    return prisma.pMSprint.findFirst({
       where: { projectId, status: "active" },
     });
   },
 
   async findSprintInProject(id: string, projectId: string) {
-    return prisma.sprint.findFirst({
+    return prisma.pMSprint.findFirst({
       where: { id, projectId },
     });
   },
 
   async findUncompletedTasksInSprint(sprintId: string) {
-    return prisma.task.findMany({
+    return prisma.pMTask.findMany({
       where: {
         sprintId,
         deletedAt: null,
@@ -72,7 +71,7 @@ export const sprintRepository = {
   },
 
   async updateTasksSprint(taskIds: string[], destSprintId: string | null) {
-    return prisma.task.updateMany({
+    return prisma.pMTask.updateMany({
       where: { id: { in: taskIds } },
       data: { sprintId: destSprintId },
     });
@@ -94,32 +93,32 @@ export const sprintRepository = {
   },
 
   async update(id: string, data: Record<string, unknown>) {
-    return prisma.sprint.update({
+    return prisma.pMSprint.update({
       where: { id },
       data,
     });
   },
 
   async delete(id: string) {
-    return prisma.sprint.delete({
+    return prisma.pMSprint.delete({
       where: { id },
     });
   },
 
   async findByIdWithTrashed(id: string) {
-    return prisma.sprint.findUniqueWithTrashed({
+    return prisma.pMSprint.findUniqueWithTrashed({
       where: { id },
     });
   },
 
   async restore(id: string) {
-    return prisma.sprint.restore({
+    return prisma.pMSprint.restore({
       where: { id },
     });
   },
 
   async forceDelete(id: string) {
-    return prisma.sprint.forceDelete({
+    return prisma.pMSprint.forceDelete({
       where: { id },
     });
   },

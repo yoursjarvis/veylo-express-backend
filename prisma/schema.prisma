@@ -46,34 +46,14 @@ model User {
   sessions              Session[]
   accounts              Account[]
   members               Member[]
-  workspaceMembers      WorkspaceMember[]
-  projectMembers        ProjectMember[]
   invitations           Invitation[]
   twoFactors            TwoFactor[]
-  createdTasks          Task[]               @relation("TaskCreator")
-  assignedTasks         Task[]               @relation("TaskAssignee")
-  reportedTasks         Task[]               @relation("TaskReporter")
-  comments              Comment[]
-  commentReactions      CommentReaction[]
-  taskActivities        TaskActivity[]
   notificationsReceived Notification[]       @relation("NotificationRecipient")
   notificationsSent     Notification[]       @relation("NotificationSender")
   roleAssignments       UserRoleAssignment[]
-  workLogs              WorkLog[]
   annotations           Annotation[]
   ownedOrganizations    Organization[]       @relation("OrgOwner")
   auditLogs             AuditLog[]
-  ownedProjects         Project[]            @relation("ProjectOwner")
-  portfolios            Portfolio[]
-  createdDocs           ProjectDoc[]         @relation("DocCreator")
-  updatedDocs           ProjectDoc[]         @relation("DocUpdater")
-  docPermissions        ProjectDocPermission[]
-  docComments           ProjectDocComment[]
-  createdDocVersions    ProjectDocVersion[]  @relation("DocVersionCreator")
-  docActivities         ProjectDocActivity[]
-  docFavorites          ProjectDocFavorite[]
-  docCommentReactions   ProjectDocCommentReaction[]
-  kpiLedgerEntries      KpiLedgerEntry[]
 
   @@index([email], map: "idx_users_email")
   @@index([isActive], map: "idx_users_is_active")
@@ -147,124 +127,88 @@ model Verification {
 }
 
 model Organization {
-  id                 String    @id @default(uuid(7)) @db.Uuid
-  name               String
-  slug               String?   @unique
-  logo               String?
-  ownerId            String?   @map("owner_id") @db.Uuid
+  id      String  @id @default(uuid(7)) @db.Uuid
+  name    String
+  slug    String? @unique
+  logo    String?
+  ownerId String? @map("owner_id") @db.Uuid
 
-  isPmEnabled        Boolean   @default(true)  @map("is_pm_enabled")
-  pmCustomDomain     String?   @map("pm_custom_domain")
+  isPmEnabled    Boolean @default(true) @map("is_pm_enabled")
+  pmCustomDomain String? @map("pm_custom_domain")
 
-  isHrmsEnabled      Boolean   @default(false) @map("is_hrms_enabled")
-  hrmsCustomDomain   String?   @map("hrms_custom_domain")
+  isHrmsEnabled    Boolean @default(false) @map("is_hrms_enabled")
+  hrmsCustomDomain String? @map("hrms_custom_domain")
 
-  isHiringEnabled    Boolean   @default(false) @map("is_hiring_enabled")
-  hiringCustomDomain String?   @map("hiring_custom_domain")
+  isHiringEnabled    Boolean @default(false) @map("is_hiring_enabled")
+  hiringCustomDomain String? @map("hiring_custom_domain")
 
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
-  metadata           Json?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  metadata  Json?
 
-  owner               User?                   @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner               User?                    @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members             Member[]
   userOrgs            UserOrganization[]
   teams               Team[]
   orgInvitations      OrganizationInvitation[]
-  hrEmployees         HREmployee[]
-  hiringJobs          HiringJob[]
   invitations         Invitation[]
-  workspaces          Workspace[]
-  projects            Project[]
-  tasks               Task[]
-  taskStatuses        TaskStatus[]
-  sprints             Sprint[]
-  comments            Comment[]
-  taskActivities      TaskActivity[]
   notifications       Notification[]
-  customFieldDefs     CustomFieldDefinition[]
-  epics               Epic[]
-  labels              Label[]
-  milestones          Milestone[]
   roles               Role[]
-  workflowTransitions WorkflowTransition[]
-  checklistTemplates  ChecklistTemplate[]
-  objectives          Objective[]
   auditLogs           AuditLog[]
-  portfolios          Portfolio[]
-  projectDocs         ProjectDoc[]
-  projectDocPermissions      ProjectDocPermission[]
-  projectDocComments         ProjectDocComment[]
-  projectDocVersions         ProjectDocVersion[]
-  projectDocActivities       ProjectDocActivity[]
-  projectDocFavorites        ProjectDocFavorite[]
-  projectDocCommentReactions ProjectDocCommentReaction[]
-  workspaceMembers           WorkspaceMember[]
-  projectMembers             ProjectMember[]
-  vaults                     Vault[]
-  vaultServices              VaultService[]
-  vaultItems                 VaultItem[]
-  commentReactions           CommentReaction[]
-  slackWebhooks              SlackWebhook[]
-  taskDependencies           TaskDependency[]
-  taskLabels                 TaskLabel[]
-  rolePermissions            RolePermission[]
-  userRoleAssignments        UserRoleAssignment[]
-  automationRules            AutomationRule[]
-  workLogs                   WorkLog[]
-  keyResults                 KeyResult[]
-  portfolioProjects          PortfolioProject[]
-  kpiLedgerEntries           KpiLedgerEntry[]
+  slackWebhooks       SlackWebhook[]
+  rolePermissions     RolePermission[]
+  userRoleAssignments UserRoleAssignment[]
+
+  media Media[]
 
   @@map("organizations")
 }
 
 model UserOrganization {
-  id                 String             @id @default(uuid(7)) @db.Uuid
-  userId             String             @map("user_id") @db.Uuid
-  organizationId     String             @map("org_id") @db.Uuid
-  role               String             @default("ORG_MEMBER")
-  
-  hasPmAccess        Boolean            @default(true)  @map("has_pm_access")
-  hasHrmsAccess      Boolean            @default(false) @map("has_hrms_access")
-  hasHiringAccess    Boolean            @default(false) @map("has_hiring_access")
-  status             String             @default("ACTIVE")
-  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String @id @default(uuid(7)) @db.Uuid
+  userId         String @map("user_id") @db.Uuid
+  organizationId String @map("org_id") @db.Uuid
+  role           String @default("ORG_MEMBER")
 
-  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  moduleRoles        UserModuleRole[]
+  hasPmAccess     Boolean  @default(true) @map("has_pm_access")
+  hasHrmsAccess   Boolean  @default(false) @map("has_hrms_access")
+  hasHiringAccess Boolean  @default(false) @map("has_hiring_access")
+  status          String   @default("ACTIVE")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  moduleRoles  UserModuleRole[]
 
   @@unique([userId, organizationId])
   @@map("core_user_organizations")
 }
 
 model UserModuleRole {
-  id                 String           @id @default(uuid(7)) @db.Uuid
-  userOrganizationId String           @map("user_org_id") @db.Uuid
-  module             String           
-  role               String           
-  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  userOrganizationId String   @map("user_org_id") @db.Uuid
+  module             String
+  role               String
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  userOrg            UserOrganization @relation(fields: [userOrganizationId], references: [id], onDelete: Cascade)
-  
+  userOrg UserOrganization @relation(fields: [userOrganizationId], references: [id], onDelete: Cascade)
+
   @@unique([userOrganizationId, module, role])
   @@map("core_user_module_roles")
 }
 
 model Team {
-  id          String       @id @default(uuid(7)) @db.Uuid
-  orgId       String       @map("org_id") @db.Uuid
+  id          String   @id @default(uuid(7)) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
   name        String
   description String?
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   members      TeamMember[]
-  projects     PMProjectTeam[]
 
   @@map("org_teams")
 }
@@ -275,70 +219,65 @@ model TeamMember {
   userId    String   @map("user_id") @db.Uuid
   role      String   @default("MEMBER")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  
-  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, userId])
   @@map("org_team_members")
 }
 
 model OrganizationInvitation {
-  id              String       @id @default(uuid(7)) @db.Uuid
-  orgId           String       @map("org_id") @db.Uuid
+  id              String   @id @default(uuid(7)) @db.Uuid
+  orgId           String   @map("org_id") @db.Uuid
   email           String
-  role            String       @default("ORG_MEMBER")
-  hasPmAccess     Boolean      @default(true)  @map("has_pm_access")
-  hasHrmsAccess   Boolean      @default(false) @map("has_hrms_access")
-  hasHiringAccess Boolean      @default(false) @map("has_hiring_access")
-  token           String       @unique
-  expiresAt       DateTime     @map("expires_at") @db.Timestamptz(6)
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  
-  organization    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  role            String   @default("ORG_MEMBER")
+  hasPmAccess     Boolean  @default(true) @map("has_pm_access")
+  hasHrmsAccess   Boolean  @default(false) @map("has_hrms_access")
+  hasHiringAccess Boolean  @default(false) @map("has_hiring_access")
+  token           String   @unique
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 
   @@map("org_invitations")
 }
 
 model PMProjectTeam {
-  projectId String    @map("project_id") @db.Uuid
-  teamId    String    @map("team_id") @db.Uuid
-  
-  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  projectId String @map("project_id") @db.Uuid
+  teamId    String @map("team_id") @db.Uuid
+
+  project PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@id([projectId, teamId])
   @@map("pm_project_teams")
 }
 
 model HREmployee {
-  id             String       @id @default(uuid(7)) @db.Uuid
-  orgId          String       @map("org_id") @db.Uuid
-  userId         String?      @map("user_id") @db.Uuid
-  firstName      String       @map("first_name")
-  lastName       String       @map("last_name")
-  email          String
-  status         String       @default("ONBOARDING")
-  department     String?
-  jobTitle       String?      @map("job_title")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid(7)) @db.Uuid
+  orgId      String   @map("org_id") @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  firstName  String   @map("first_name")
+  lastName   String   @map("last_name")
+  email      String
+  status     String   @default("ONBOARDING")
+  department String?
+  jobTitle   String?  @map("job_title")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("hr_employees")
 }
 
 model HiringJob {
-  id             String       @id @default(uuid(7)) @db.Uuid
-  orgId          String       @map("org_id") @db.Uuid
-  title          String
-  description    String?      @db.Text
-  status         String       @default("OPEN")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid(7)) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  title       String
+  description String?  @db.Text
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("hiring_jobs")
 }
@@ -355,45 +294,6 @@ model Member {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("members")
-}
-
-model Workspace {
-  id             String    @id @default(uuid(7)) @db.Uuid
-  name           String
-  slug           String    @unique
-  icon           String?
-  organizationId String    @map("organization_id") @db.Uuid
-  kpiEnabled     Boolean   @default(false) @map("kpi_enabled")
-  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  members            WorkspaceMember[]
-  projects           Project[]
-  checklistTemplates ChecklistTemplate[]
-  auditLogs          AuditLog[]
-  portfolios         Portfolio[]
-  kpiLedgerEntries   KpiLedgerEntry[]
-
-  @@map("workspaces")
-}
-
-model WorkspaceMember {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  workspaceId    String   @map("workspace_id") @db.Uuid
-  userId         String   @map("user_id") @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@unique([workspaceId, userId, organizationId])
-  @@index([organizationId])
-  @@map("workspace_members")
 }
 
 model Invitation {
@@ -437,11 +337,14 @@ model Media {
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  parentMedia Media?       @relation("MediaVersions", fields: [parentMediaId], references: [id], onDelete: Cascade)
-  versions    Media[]      @relation("MediaVersions")
-  annotations Annotation[]
+  parentMedia    Media?        @relation("MediaVersions", fields: [parentMediaId], references: [id], onDelete: Cascade)
+  organizationId String?       @map("organization_id") @db.Uuid
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions       Media[]       @relation("MediaVersions")
+  annotations    Annotation[]
 
   @@index([modelType, modelId])
+  @@index([organizationId], map: "idx_media_org_id")
   @@map("media")
 }
 
@@ -476,7 +379,7 @@ model TwoFactor {
   @@map("two_factors")
 }
 
-model Project {
+model PMProject {
   id             String    @id @default(uuid(7)) @db.Uuid
   projectKey     String    @unique @map("project_key") @db.VarChar(10)
   title          String
@@ -484,7 +387,6 @@ model Project {
   icon           String?
   template       String    @default("simple") // simple, kanban, scrum
   teamMode       String    @default("general") @map("team_mode") // software, general, hybrid
-  workspaceId    String?   @map("workspace_id") @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
   taskSequence   Int       @default(0) @map("task_sequence")
   ownerId        String?   @map("owner_id") @db.Uuid
@@ -496,21 +398,16 @@ model Project {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workspace           Workspace?              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  organization        Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  owner               User?                   @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   members             ProjectMember[]
   teams               PMProjectTeam[]
   vault               Vault?
-  tasks               Task[]
+  tasks               PMTask[]
   taskStatuses        TaskStatus[]
-  sprints             Sprint[]
+  sprints             PMSprint[]
   epics               Epic[]
   labels              Label[]
   milestones          Milestone[]
   customFields        CustomFieldDefinition[]
-  slackWebhooks       SlackWebhook[]
-  notifications       Notification[]
   workflowTransitions WorkflowTransition[]
   automationRules     AutomationRule[]
   objectives          Objective[]
@@ -518,8 +415,7 @@ model Project {
   docs                ProjectDoc[]
 
   @@index([organizationId], map: "idx_projects_org_id")
-  @@index([workspaceId], map: "idx_projects_workspace_id")
-  @@map("projects")
+  @@map("pm_projects")
 }
 
 model ProjectMember {
@@ -530,9 +426,7 @@ model ProjectMember {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, userId, organizationId])
   @@index([organizationId])
@@ -547,9 +441,8 @@ model Vault {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  services     VaultService[]
+  project  PMProject      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  services VaultService[]
 
   @@index([organizationId])
   @@map("vaults")
@@ -564,9 +457,8 @@ model VaultService {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  vault        Vault        @relation(fields: [vaultId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  items        VaultItem[]
+  vault Vault       @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  items VaultItem[]
 
   @@unique([vaultId, name, organizationId])
   @@index([organizationId])
@@ -584,15 +476,14 @@ model VaultItem {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  service      VaultService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service VaultService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@unique([serviceId, key, organizationId])
   @@index([organizationId])
   @@map("vault_items")
 }
 
-model Task {
+model PMTask {
   id              String    @id @default(uuid(7)) @db.Uuid
   taskKey         String    @unique @map("task_key")
   title           String
@@ -621,23 +512,18 @@ model Task {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project               Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization          Organization     @relation(fields: [organizationId], references: [id])
+  project               PMProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   epic                  Epic?            @relation("EpicTasks", fields: [epicId], references: [id], onDelete: SetNull)
   milestone             Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
-  sprint                Sprint?          @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  sprint                PMSprint?        @relation(fields: [sprintId], references: [id], onDelete: SetNull)
   status                TaskStatus       @relation(fields: [statusId], references: [id])
-  creator               User             @relation("TaskCreator", fields: [creatorId], references: [id])
-  assignee              User?            @relation("TaskAssignee", fields: [assigneeId], references: [id])
-  reporter              User?            @relation("TaskReporter", fields: [reporterId], references: [id])
-  parentTask            Task?            @relation("Subtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
-  subtasks              Task[]           @relation("Subtasks")
+  parentTask            PMTask?          @relation("Subtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks              PMTask[]         @relation("Subtasks")
   comments              Comment[]
   activityLogs          TaskActivity[]
   labels                TaskLabel[]
   blockedByDependencies TaskDependency[] @relation("BlockedTasks")
   blockingDependencies  TaskDependency[] @relation("BlockingTasks")
-  notifications         Notification[]
   workLogs              WorkLog[]
   kpiLedgerEntries      KpiLedgerEntry[]
 
@@ -650,7 +536,7 @@ model Task {
   @@index([assigneeId], map: "idx_tasks_assignee_id")
   @@index([parentTaskId], map: "idx_tasks_parent_task_id")
   @@index([deletedAt], map: "idx_tasks_deleted_at")
-  @@map("tasks")
+  @@map("pm_tasks")
 }
 
 model TaskStatus {
@@ -666,9 +552,8 @@ model TaskStatus {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project                 Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization            Organization         @relation(fields: [organizationId], references: [id])
-  tasks                   Task[]
+  project                 PMProject            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks                   PMTask[]
   workflowTransitionsFrom WorkflowTransition[] @relation("FromStatus")
   workflowTransitionsTo   WorkflowTransition[] @relation("ToStatus")
 
@@ -677,7 +562,7 @@ model TaskStatus {
   @@map("task_statuses")
 }
 
-model Sprint {
+model PMSprint {
   id             String    @id @default(uuid(7)) @db.Uuid
   projectId      String    @map("project_id") @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
@@ -691,13 +576,12 @@ model Sprint {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id])
-  tasks        Task[]
+  project PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   PMTask[]
 
   @@index([organizationId], map: "idx_sprints_org_id")
   @@index([projectId], map: "idx_sprints_project_id")
-  @@map("sprints")
+  @@map("pm_sprints")
 }
 
 model CustomFieldDefinition {
@@ -711,8 +595,7 @@ model CustomFieldDefinition {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id])
+  project PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, name])
   @@index([organizationId], map: "idx_custom_field_definitions_org_id")
@@ -731,12 +614,10 @@ model Comment {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  task         Task              @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization      @relation(fields: [organizationId], references: [id])
-  parent       Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies      Comment[]         @relation("CommentReplies")
-  reactions    CommentReaction[]
+  task      PMTask            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  parent    Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[]         @relation("CommentReplies")
+  reactions CommentReaction[]
 
   @@index([organizationId], map: "idx_comments_org_id")
   @@index([parentId], map: "idx_comments_parent_id")
@@ -752,9 +633,7 @@ model CommentReaction {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  comment      Comment      @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   @@unique([commentId, userId, emoji, organizationId], map: "uq_comment_reactions_user_emoji")
   @@index([organizationId])
@@ -772,9 +651,7 @@ model TaskActivity {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  task         Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id])
+  task PMTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([organizationId], map: "idx_task_activities_org_id")
   @@index([taskId], map: "idx_task_activities_task_id")
@@ -792,7 +669,6 @@ model SlackWebhook {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -816,8 +692,6 @@ model Notification {
 
   recipient    User         @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   sender       User?        @relation("NotificationSender", fields: [senderId], references: [id], onDelete: SetNull)
-  task         Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id])
 
   @@index([organizationId], map: "idx_notifications_org_id")
@@ -834,9 +708,8 @@ model TaskDependency {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  blockingTask Task         @relation("BlockingTasks", fields: [blockingTaskId], references: [id], onDelete: Cascade)
-  blockedTask  Task         @relation("BlockedTasks", fields: [blockedTaskId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  blockingTask PMTask @relation("BlockingTasks", fields: [blockingTaskId], references: [id], onDelete: Cascade)
+  blockedTask  PMTask @relation("BlockedTasks", fields: [blockedTaskId], references: [id], onDelete: Cascade)
 
   @@unique([blockingTaskId, blockedTaskId, dependencyType, organizationId])
   @@index([organizationId])
@@ -857,10 +730,9 @@ model Epic {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  tasks        Task[]       @relation("EpicTasks")
-  objectives   Objective[]
+  project    PMProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks      PMTask[]    @relation("EpicTasks")
+  objectives Objective[]
 
   @@index([projectId], map: "idx_epics_project_id")
   @@index([organizationId], map: "idx_epics_org_id")
@@ -893,9 +765,8 @@ model Label {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id])
-  tasks        TaskLabel[]
+  project PMProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   TaskLabel[]
 
   @@unique([projectId, name])
   @@index([organizationId], map: "idx_labels_org_id")
@@ -906,9 +777,8 @@ model TaskLabel {
   taskId         String   @map("task_id") @db.Uuid
   labelId        String   @map("label_id") @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
-  task           Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task           PMTask   @relation(fields: [taskId], references: [id], onDelete: Cascade)
   label          Label    @relation(fields: [labelId], references: [id], onDelete: Cascade)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@id([taskId, labelId, organizationId])
@@ -928,9 +798,8 @@ model Milestone {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id])
-  tasks        Task[]
+  project PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   PMTask[]
 
   @@index([projectId], map: "idx_milestones_project_id")
   @@index([organizationId], map: "idx_milestones_org_id")
@@ -964,10 +833,9 @@ model Role {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  permissions         RolePermission[]
-  assignments         UserRoleAssignment[]
-  workflowTransitions WorkflowTransition[]
+  organization Organization?        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions  RolePermission[]
+  assignments  UserRoleAssignment[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -1021,11 +889,9 @@ model WorkflowTransition {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id])
-  fromStatus   TaskStatus   @relation("FromStatus", fields: [fromStatusId], references: [id])
-  toStatus     TaskStatus   @relation("ToStatus", fields: [toStatusId], references: [id])
-  requiredRole Role?        @relation(fields: [requiredRoleId], references: [id])
+  project    PMProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fromStatus TaskStatus @relation("FromStatus", fields: [fromStatusId], references: [id])
+  toStatus   TaskStatus @relation("ToStatus", fields: [toStatusId], references: [id])
 
   @@unique([projectId, fromStatusId, toStatusId])
   @@index([organizationId])
@@ -1046,8 +912,7 @@ model AutomationRule {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@map("automation_rules")
@@ -1064,9 +929,7 @@ model WorkLog {
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   description    String?   @db.Text
 
-  task         Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task PMTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([userId])
@@ -1079,16 +942,11 @@ model ChecklistTemplate {
   name           String
   description    String?   @db.Text
   items          Json // Array of strings (checklist items / subtask titles)
-  workspaceId    String    @map("workspace_id") @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@index([workspaceId])
   @@map("checklist_templates")
 }
 
@@ -1104,10 +962,9 @@ model Objective {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  epic         Epic?        @relation(fields: [epicId], references: [id], onDelete: SetNull)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  keyResults   KeyResult[]
+  project    PMProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  epic       Epic?       @relation(fields: [epicId], references: [id], onDelete: SetNull)
+  keyResults KeyResult[]
 
   @@index([projectId], map: "idx_objectives_project_id")
   @@index([organizationId], map: "idx_objectives_org_id")
@@ -1125,8 +982,7 @@ model KeyResult {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  objective    Objective    @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  objective Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
 
   @@index([objectiveId], map: "idx_key_results_objective_id")
   @@index([organizationId])
@@ -1135,7 +991,6 @@ model KeyResult {
 
 model AuditLog {
   id             String   @id @default(uuid(7)) @db.Uuid
-  workspaceId    String?  @map("workspace_id") @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
   userId         String   @map("user_id") @db.Uuid
   action         String
@@ -1148,11 +1003,9 @@ model AuditLog {
   userAgent      String?  @map("user_agent")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  workspace    Workspace?   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([workspaceId])
   @@index([organizationId])
   @@index([userId])
   @@index([createdAt])
@@ -1163,20 +1016,15 @@ model Portfolio {
   id             String    @id @default(uuid(7)) @db.Uuid
   name           String
   description    String?
-  workspaceId    String    @map("workspace_id") @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
   ownerId        String    @map("owner_id") @db.Uuid
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workspace    Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  owner        User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  projects     PortfolioProject[]
+  projects PortfolioProject[]
 
   @@index([organizationId], map: "idx_portfolios_org_id")
-  @@index([workspaceId], map: "idx_portfolios_workspace_id")
   @@map("portfolios")
 }
 
@@ -1188,9 +1036,8 @@ model PortfolioProject {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  portfolio    Portfolio    @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  project   PMProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([portfolioId, projectId, organizationId])
   @@index([organizationId])
@@ -1218,17 +1065,14 @@ model ProjectDoc {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project        Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  parent         ProjectDoc?            @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
-  children       ProjectDoc[]           @relation("DocHierarchy")
-  creator        User                   @relation("DocCreator", fields: [createdBy], references: [id], onDelete: Cascade)
-  updater        User                   @relation("DocUpdater", fields: [updatedBy], references: [id], onDelete: Cascade)
-  permissions    ProjectDocPermission[]
-  comments       ProjectDocComment[]
-  versions       ProjectDocVersion[]
-  activities     ProjectDocActivity[]
-  favorites      ProjectDocFavorite[]
+  project     PMProject              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent      ProjectDoc?            @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children    ProjectDoc[]           @relation("DocHierarchy")
+  permissions ProjectDocPermission[]
+  comments    ProjectDocComment[]
+  versions    ProjectDocVersion[]
+  activities  ProjectDocActivity[]
+  favorites   ProjectDocFavorite[]
 
   @@index([projectId], map: "idx_project_docs_project_id")
   @@index([parentId], map: "idx_project_docs_parent_id")
@@ -1245,9 +1089,7 @@ model ProjectDocPermission {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  doc          ProjectDoc   @relation(fields: [docId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  doc ProjectDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@unique([docId, userId])
   @@index([docId], map: "idx_project_doc_perms_doc_id")
@@ -1267,12 +1109,10 @@ model ProjectDocComment {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  doc          ProjectDoc                  @relation(fields: [docId], references: [id], onDelete: Cascade)
-  user         User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  parent       ProjectDocComment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies      ProjectDocComment[]         @relation("CommentReplies")
-  reactions    ProjectDocCommentReaction[]
+  doc       ProjectDoc                  @relation(fields: [docId], references: [id], onDelete: Cascade)
+  parent    ProjectDocComment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ProjectDocComment[]         @relation("CommentReplies")
+  reactions ProjectDocCommentReaction[]
 
   @@index([docId], map: "idx_project_doc_comments_doc_id")
   @@map("project_doc_comments")
@@ -1287,9 +1127,7 @@ model ProjectDocVersion {
   version        Int
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  doc          ProjectDoc   @relation(fields: [docId], references: [id], onDelete: Cascade)
-  creator      User         @relation("DocVersionCreator", fields: [createdBy], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  doc ProjectDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@index([docId], map: "idx_project_doc_versions_doc_id")
   @@map("project_doc_versions")
@@ -1304,9 +1142,7 @@ model ProjectDocActivity {
   metadata       Json?
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  doc          ProjectDoc   @relation(fields: [docId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  doc ProjectDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@index([docId], map: "idx_project_doc_activities_doc_id")
   @@map("project_doc_activities")
@@ -1321,9 +1157,7 @@ model ProjectDocFavorite {
   isFavorite     Boolean  @default(false) @map("is_favorite")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  doc          ProjectDoc   @relation(fields: [docId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  doc ProjectDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@unique([docId, userId])
   @@map("project_doc_favorites")
@@ -1337,9 +1171,7 @@ model ProjectDocCommentReaction {
   emoji          String   @db.VarChar(50)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  comment      ProjectDocComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  comment ProjectDocComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   @@unique([commentId, userId, emoji])
   @@map("project_doc_comment_reactions")
@@ -1349,19 +1181,14 @@ model KpiLedgerEntry {
   id             String   @id @default(uuid(7)) @db.Uuid
   userId         String   @map("user_id") @db.Uuid
   taskId         String?  @map("task_id") @db.Uuid
-  workspaceId    String   @map("workspace_id") @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
   points         Int
   reason         String
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  task         Task?        @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task PMTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
 
   @@index([userId])
-  @@index([workspaceId])
   @@index([organizationId])
   @@map("kpi_ledger_entries")
 }

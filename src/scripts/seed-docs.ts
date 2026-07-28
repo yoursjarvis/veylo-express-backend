@@ -177,9 +177,8 @@ async function main() {
   console.log(
     "Seeding root Docs folders and welcome documents for all projects...",
   );
-  const projects = await prisma.project.findMany({
+  const projects = await prisma.pMProject.findMany({
     include: {
-      owner: true,
       members: true,
     },
   });

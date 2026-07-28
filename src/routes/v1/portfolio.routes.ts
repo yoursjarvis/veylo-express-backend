@@ -7,25 +7,24 @@ import { portfolioController } from "@/modules/pm/controllers/portfolio.controll
 export const portfolioRoutes = Router();
 
 const extractContext = (req: Request) => ({
-  workspaceId: req.params.workspaceId || req.params.id,
+  organizationId: req.params.organizationId || req.params.id,
   projectId:
     req.params.projectId ||
     (req.baseUrl.includes("projects") ? req.params.id : undefined),
   taskId:
     req.params.taskId ||
     (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-  organizationId: req.params.organizationId,
 });
 
 portfolioRoutes.get(
-  "/workspaces/:workspaceId/portfolios",
+  "/organizations/:organizationId/portfolios",
   requireAuth,
   requirePermission("portfolio:read", extractContext),
   portfolioController.getPortfolios,
 );
 
 portfolioRoutes.post(
-  "/workspaces/:workspaceId/portfolios",
+  "/organizations/:organizationId/portfolios",
   requireAuth,
   requirePermission("portfolio:create", extractContext),
   portfolioController.createPortfolio,

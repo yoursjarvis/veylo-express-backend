@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { taskExtrasService } from "../../src/app/services/task-extras.service";
+import { taskExtrasService } from "@/modules/pm/services/task-extras.service";
 
 const { taskExtrasRepositoryMock } = vi.hoisted(() => ({
   taskExtrasRepositoryMock: {

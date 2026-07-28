@@ -52,36 +52,6 @@ export const mediaController = {
     return ok(res, "Organization logo uploaded successfully", result);
   }),
 
-  uploadWorkspaceIcon: asyncHandler(async (req: Request, res: Response) => {
-    const workspaceId = req.params.id as string;
-    if (!req.file) {
-      throw new Error("No file uploaded");
-    }
-
-    const user = req.auth?.user;
-    if (!user) {
-      throw new Error("Unauthorized");
-    }
-
-    const session = await auth.api.getSession({
-      headers: betterAuthHeaders(req),
-    });
-    const activeOrgId = session?.session?.activeOrganizationId;
-
-    if (!activeOrgId) {
-      return res.status(400).json({ message: "No active organization found" });
-    }
-
-    const result = await mediaService.uploadWorkspaceIcon(
-      workspaceId,
-      user.id as string,
-      activeOrgId,
-      req.file,
-    );
-
-    return ok(res, "Workspace icon uploaded successfully", result);
-  }),
-
   uploadProjectIcon: asyncHandler(async (req: Request, res: Response) => {
     const projectId = req.params.id as string;
     if (!req.file) {
@@ -109,7 +79,7 @@ export const mediaController = {
       req.file,
     );
 
-    return ok(res, "Project icon uploaded successfully", result);
+    return ok(res, "PMProject icon uploaded successfully", result);
   }),
 
   uploadFile: asyncHandler(async (req: Request, res: Response) => {

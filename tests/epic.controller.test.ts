@@ -20,7 +20,7 @@ const { mockVerifyProjectAccess, prismaMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("@/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
 }));
 
@@ -29,7 +29,7 @@ vi.mock("@/lib/prisma", () => ({
   basePrisma: prismaMock,
 }));
 
-import { epicController } from "../src/app/http/controllers/epic.controller";
+import { epicController } from "../src/modules/pm/controllers/epic.controller";
 
 function createRes() {
   const res: unknown = {};

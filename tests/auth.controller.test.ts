@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
@@ -21,12 +21,12 @@ const { authServiceMock, configMock } = vi.hoisted(() => ({
   configMock: vi.fn(),
 }));
 
-vi.mock("../src/app/services/auth.service", () => ({
+vi.mock("../src/modules/auth/services/auth.service", () => ({
   authService: authServiceMock,
 }));
 vi.mock("../src/utils/config", () => ({ config: configMock }));
 
-import { authController } from "../src/app/http/controllers/auth.controller";
+import { authController } from "../src/modules/auth/controllers/auth.controller";
 
 function createRes() {
   const res: unknown = {};

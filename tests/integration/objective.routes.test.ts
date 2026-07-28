@@ -41,18 +41,17 @@ describe("Objective API Endpoint Integration Tests (/api/v1/objectives)", () => 
     );
   });
 
-  describe("GET /api/v1/workspaces/:workspaceId/objectives", () => {
+  describe("GET /api/v1/organizations/:orgId/objectives", () => {
     it("fetches objectives successfully", async () => {
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
+      prismaMock.organization.findUnique.mockResolvedValueOnce({
         id: "550e8400-e29b-41d4-a716-446655440003",
-        organizationId: "org-123",
       });
       prismaMock.objective.findMany.mockResolvedValueOnce([
         { id: "550e8400-e29b-41d4-a716-446655440002", title: "Objective 1" },
       ]);
 
       const res = await request(app).get(
-        "/api/v1/workspaces/550e8400-e29b-41d4-a716-446655440003/objectives",
+        "/api/v1/organizations/550e8400-e29b-41d4-a716-446655440003/objectives",
       );
 
       expect(res.status).toBe(200);
@@ -63,9 +62,8 @@ describe("Objective API Endpoint Integration Tests (/api/v1/objectives)", () => 
 
   describe("POST /api/v1/objectives", () => {
     it("creates objective successfully", async () => {
-      prismaMock.project.findUnique.mockResolvedValue({
+      prismaMock.pMProject.findUnique.mockResolvedValue({
         id: "550e8400-e29b-41d4-a716-446655440001",
-        workspaceId: "550e8400-e29b-41d4-a716-446655440003",
         organizationId: "org-123",
       });
       prismaMock.objective.create.mockResolvedValueOnce({
@@ -92,7 +90,6 @@ describe("Objective API Endpoint Integration Tests (/api/v1/objectives)", () => 
         id: "550e8400-e29b-41d4-a716-446655440002",
         projectId: "550e8400-e29b-41d4-a716-446655440001",
         project: {
-          workspaceId: "550e8400-e29b-41d4-a716-446655440003",
           organizationId: "org-123",
         },
       };

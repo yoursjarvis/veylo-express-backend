@@ -54,7 +54,6 @@ describe("WorkflowRepository", () => {
       include: {
         fromStatus: true,
         toStatus: true,
-        requiredRole: true,
       },
     });
     expect(result).toHaveLength(1);
@@ -72,7 +71,6 @@ describe("WorkflowRepository", () => {
       where: { projectId: "proj-1", fromStatusId: "status-1" },
       include: {
         toStatus: true,
-        requiredRole: true,
       },
     });
     expect(result).toHaveLength(1);

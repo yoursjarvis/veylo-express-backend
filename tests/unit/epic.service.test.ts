@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { epicService } from "../../src/app/services/epic.service";
+import { epicService } from "@/modules/pm/services/epic.service";
 
 const { epicRepositoryMock } = vi.hoisted(() => ({
   epicRepositoryMock: {

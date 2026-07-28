@@ -21,7 +21,6 @@ vi.mock("@/modules/pm/repositories/task.repository", () => ({
     getTasks: vi.fn(),
     findProjectById: vi.fn(),
     findMember: vi.fn(),
-    findWorkspaceMember: vi.fn(),
     findTaskDetails: vi.fn(),
     findTaskWithRelations: vi.fn(),
     completeAllSubtasks: vi.fn(),
@@ -173,10 +172,8 @@ describe("TaskService", () => {
       vi.mocked(taskRepository.findProjectById).mockResolvedValueOnce({
         id: "proj-1",
         organizationId: "org-1",
-        workspaceId: "ws-1",
       } as unknown);
       vi.mocked(taskRepository.findMember).mockResolvedValueOnce(null); // not admin
-      vi.mocked(taskRepository.findWorkspaceMember).mockResolvedValueOnce(null);
 
       const query = {
         sprintId: "sprint-1",
@@ -217,10 +214,8 @@ describe("TaskService", () => {
       vi.mocked(taskRepository.findProjectById).mockResolvedValueOnce({
         id: "proj-1",
         organizationId: "org-1",
-        workspaceId: "ws-1",
       } as unknown);
       vi.mocked(taskRepository.findMember).mockResolvedValueOnce(null);
-      vi.mocked(taskRepository.findWorkspaceMember).mockResolvedValueOnce(null);
 
       const query = {
         filters: JSON.stringify([
@@ -248,10 +243,8 @@ describe("TaskService", () => {
       vi.mocked(taskRepository.findProjectById).mockResolvedValueOnce({
         id: "proj-1",
         organizationId: "org-1",
-        workspaceId: "ws-1",
       } as unknown);
       vi.mocked(taskRepository.findMember).mockResolvedValueOnce(null);
-      vi.mocked(taskRepository.findWorkspaceMember).mockResolvedValueOnce(null);
 
       const query = { filters: "not-valid-json" };
 
@@ -281,7 +274,7 @@ describe("TaskService", () => {
       );
       vi.mocked(taskRepository.findProjectById).mockResolvedValueOnce({
         id: "proj-1",
-        workspaceId: "ws-1",
+        organizationId: "org-1",
       } as unknown);
       vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
 

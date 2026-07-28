@@ -18,14 +18,13 @@ import { workLogController } from "@/modules/pm/controllers/worklog.controller";
 export const taskRoutes = Router();
 
 const extractContext = (req: Request) => ({
-  workspaceId: req.params.workspaceId || req.params.id,
+  organizationId: req.params.organizationId || req.params.id,
   projectId:
     req.params.projectId ||
     (req.baseUrl.includes("projects") ? req.params.id : undefined),
   taskId:
     req.params.taskId ||
     (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-  organizationId: req.params.organizationId,
 });
 
 // --- TASK CRUD ---

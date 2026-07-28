@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import { objectiveService } from "../../src/app/services/objective.service";
+import { objectiveService } from "@/modules/pm/services/objective.service";
 
 const { objectiveRepositoryMock } = vi.hoisted(() => ({
   objectiveRepositoryMock: {
-    findObjectivesByWorkspace: vi.fn(),
+    findObjectivesByOrg: vi.fn(),
     findProjectById: vi.fn(),
     createObjective: vi.fn(),
     findObjectiveByIdWithTrashed: vi.fn(),
@@ -25,14 +25,14 @@ describe("ObjectiveService", () => {
   });
 
   describe("getObjectives", () => {
-    it("gets objectives by workspace", async () => {
-      objectiveRepositoryMock.findObjectivesByWorkspace.mockResolvedValueOnce([
+    it("gets objectives by organization", async () => {
+      objectiveRepositoryMock.findObjectivesByOrg.mockResolvedValueOnce([
         { id: "o1" },
       ]);
-      const res = await objectiveService.getObjectives("ws-1");
+      const res = await objectiveService.getObjectives("org-1");
       expect(
-        objectiveRepositoryMock.findObjectivesByWorkspace,
-      ).toHaveBeenCalledWith("ws-1", false);
+        objectiveRepositoryMock.findObjectivesByOrg,
+      ).toHaveBeenCalledWith("org-1", false);
       expect(res).toEqual([{ id: "o1" }]);
     });
   });

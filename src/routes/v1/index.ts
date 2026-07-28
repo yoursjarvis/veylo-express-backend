@@ -14,7 +14,6 @@ import { projectRoutes } from "@/routes/v1/project.routes";
 import { rbacRoutes } from "@/routes/v1/rbac.routes";
 import { searchRoutes } from "@/routes/v1/search.routes";
 import { taskRoutes } from "@/routes/v1/task.routes";
-import { workspaceRoutes } from "@/routes/v1/workspace.routes";
 
 export const apiV1Routes = Router();
 
@@ -25,7 +24,6 @@ apiV1Routes.use("/hrms", hrmsRouter);
 apiV1Routes.use("/hiring", hiringRouter);
 apiV1Routes.use("/media", mediaRoutes);
 apiV1Routes.use("/org", orgRoutes);
-apiV1Routes.use("/workspaces", workspaceRoutes);
 apiV1Routes.use("/", projectRoutes);
 apiV1Routes.use("/", docRoutes);
 apiV1Routes.use("/", taskRoutes);

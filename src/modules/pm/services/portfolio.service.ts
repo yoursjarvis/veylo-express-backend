@@ -4,10 +4,10 @@ import { Prisma } from "../../../../generated/prisma/client.js";
 
 export const portfolioService = {
   async getPortfolios(
-    workspaceId: string,
+    organizationId: string,
     options: { withTrashed?: boolean; onlyTrashed?: boolean } = {},
   ) {
-    const where: Prisma.PortfolioWhereInput = { workspaceId };
+    const where: Prisma.PortfolioWhereInput = { organizationId };
 
     if (options.onlyTrashed) {
       where.deletedAt = { not: null };
@@ -102,7 +102,6 @@ export const portfolioService = {
         id: portfolio.id,
         name: portfolio.name,
         description: portfolio.description,
-        workspaceId: portfolio.workspaceId,
         organizationId: portfolio.organizationId,
         ownerId: portfolio.ownerId,
         deletedAt: portfolio.deletedAt,
@@ -197,7 +196,6 @@ export const portfolioService = {
       id: portfolio.id,
       name: portfolio.name,
       description: portfolio.description,
-      workspaceId: portfolio.workspaceId,
       organizationId: portfolio.organizationId,
       ownerId: portfolio.ownerId,
       deletedAt: portfolio.deletedAt,
@@ -209,7 +207,6 @@ export const portfolioService = {
   },
 
   async createPortfolio(
-    workspaceId: string,
     organizationId: string,
     ownerId: string,
     data: { name: string; description?: string | null; projectIds: string[] },
@@ -219,7 +216,6 @@ export const portfolioService = {
         data: {
           name: data.name,
           description: data.description,
-          workspaceId,
           organizationId,
           ownerId,
         },

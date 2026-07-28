@@ -2,85 +2,93 @@ import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock middlewares
-vi.mock("../src/app/http/middlewares/async-handler.middleware", () => ({
+vi.mock("../src/core/middleware/async-handler.middleware", () => ({
   asyncHandler: (fn: unknown) => fn,
 }));
 
 const {
-  mockWorkspaceAdmin,
+  mockOrgAdmin,
   mockVerifyProjectAccess,
   mockVerifyProjectAdmin,
   mockResolveSession,
   prismaMock,
   mockMediaService,
-} = vi.hoisted(() => ({
-  mockWorkspaceAdmin: vi
-    .fn()
-    .mockResolvedValue({ userId: "user-123", activeOrgId: "org-123" }),
-  mockVerifyProjectAccess: vi.fn().mockResolvedValue(undefined),
-  mockVerifyProjectAdmin: vi
-    .fn()
-    .mockResolvedValue({ project: { id: "proj-123", workspaceId: "ws-123" } }),
-  mockResolveSession: vi.fn().mockResolvedValue({ userId: "user-123" }),
-  prismaMock: {
-    projectTemplate: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
+} = vi.hoisted(() => {
+  const pmProjectMockObj = {
+    create: vi.fn(),
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    findManyWithTrashed: vi.fn(),
+    restore: vi.fn(),
+    forceDelete: vi.fn(),
+    findUniqueWithTrashed: vi.fn(),
+  };
+  return {
+    mockOrgAdmin: vi
+      .fn()
+      .mockResolvedValue({ userId: "user-123", activeOrgId: "org-123" }),
+    mockVerifyProjectAccess: vi.fn().mockResolvedValue(undefined),
+    mockVerifyProjectAdmin: vi
+      .fn()
+      .mockResolvedValue({ project: { id: "proj-123", organizationId: "org-123" } }),
+    mockResolveSession: vi.fn().mockResolvedValue({ userId: "user-123" }),
+    prismaMock: {
+      projectTemplate: {
+        findMany: vi.fn(),
+        findUnique: vi.fn(),
+      },
+      organization: {
+        findUnique: vi.fn(),
+      },
+      member: {
+        findMany: vi.fn(),
+      },
+      project: pmProjectMockObj,
+      pMProject: pmProjectMockObj,
+      projectMember: {
+        findMany: vi.fn(),
+        upsert: vi.fn(),
+        delete: vi.fn(),
+      },
+      vault: {
+        findUnique: vi.fn(),
+        create: vi.fn(),
+      },
+      vaultService: {
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
+        create: vi.fn(),
+        delete: vi.fn(),
+      },
+      vaultItem: {
+        upsert: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+      },
+      media: {
+        findFirst: vi.fn(),
+      },
+      user: {
+        findUnique: vi.fn(),
+        findFirst: vi.fn(),
+      },
     },
-    workspace: {
-      findUnique: vi.fn(),
+    mockMediaService: {
+      addMedia: vi.fn(),
+      getUrl: vi.fn(),
+      getMedia: vi.fn(),
+      deleteMedia: vi.fn(),
+      generateUrl: vi.fn().mockReturnValue("http://localhost/files/dummy.png"),
     },
-    workspaceMember: {
-      findMany: vi.fn(),
-    },
-    project: {
-      create: vi.fn(),
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    projectMember: {
-      findMany: vi.fn(),
-      upsert: vi.fn(),
-      delete: vi.fn(),
-    },
-    vault: {
-      findUnique: vi.fn(),
-      create: vi.fn(),
-    },
-    vaultService: {
-      findFirst: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      delete: vi.fn(),
-    },
-    vaultItem: {
-      upsert: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    media: {
-      findFirst: vi.fn(),
-    },
-    user: {
-      findUnique: vi.fn(),
-      findFirst: vi.fn(),
-    },
-  },
-  mockMediaService: {
-    addMedia: vi.fn(),
-    getUrl: vi.fn(),
-    getMedia: vi.fn(),
-    deleteMedia: vi.fn(),
-    generateUrl: vi.fn().mockReturnValue("http://localhost/files/dummy.png"),
-  },
-}));
+  };
+});
 
-vi.mock("../src/app/http/middlewares/project-access.middleware", () => ({
+vi.mock("../src/core/middleware/project-access.middleware", () => ({
   verifyProjectAccess: mockVerifyProjectAccess,
   verifyProjectAdmin: mockVerifyProjectAdmin,
-  verifyWorkspaceAdmin: mockWorkspaceAdmin,
+  verifyOrgAdmin: mockOrgAdmin,
   resolveSession: mockResolveSession,
 }));
 
@@ -94,7 +102,7 @@ vi.mock("../src/utils/crypto", () => ({
   decrypt: vi.fn((val) => val.replace("encrypted_", "")),
 }));
 
-import { projectController } from "../src/app/http/controllers/project.controller";
+import { projectController } from "../src/modules/pm/controllers/project.controller";
 
 function createRes() {
   const res: unknown = {};
@@ -129,7 +137,7 @@ describe("projectController", () => {
       expect(prismaMock.projectTemplate.findMany).toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project templates fetched successfully",
+        message: "PMProject templates fetched successfully",
         data: templates,
       });
     });
@@ -156,7 +164,7 @@ describe("projectController", () => {
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project template fetched successfully",
+        message: "PMProject template fetched successfully",
         data: template,
       });
     });
@@ -186,9 +194,6 @@ describe("projectController", () => {
         },
       };
       prismaMock.projectTemplate.findUnique.mockResolvedValueOnce(template);
-      prismaMock.workspace.findUnique.mockResolvedValueOnce({
-        organizationId: "org-123",
-      });
 
       const createdProject = {
         id: "proj-123",
@@ -199,7 +204,7 @@ describe("projectController", () => {
       prismaMock.project.create.mockResolvedValueOnce(createdProject);
 
       const req: unknown = {
-        params: { workspaceId: "ws-123" },
+        params: { organizationId: "org-123" },
         body: {
           title: "New Project",
           template: "software-scrum",
@@ -221,7 +226,6 @@ describe("projectController", () => {
           icon: undefined,
           template: "software-scrum",
           teamMode: "software",
-          workspaceId: "ws-123",
           organizationId: "org-123",
           vault: { create: { organizationId: "org-123" } },
           taskStatuses: {
@@ -258,14 +262,13 @@ describe("projectController", () => {
 
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project created successfully",
+        message: "PMProject created successfully",
         data: createdProject,
       });
     });
 
     it("uses simple template fallback when templateSlug is not found in database", async () => {
       prismaMock.projectTemplate.findUnique.mockResolvedValueOnce(null);
-      prismaMock.workspace.findUnique.mockResolvedValueOnce(null); // falls back to activeOrgId
 
       const createdProject = {
         id: "proj-123",
@@ -276,7 +279,7 @@ describe("projectController", () => {
       prismaMock.project.create.mockResolvedValueOnce(createdProject);
 
       const req: unknown = {
-        params: { workspaceId: "ws-123" },
+        params: { organizationId: "org-123" },
         body: {
           title: "New Project",
           template: "custom-slug",
@@ -322,24 +325,25 @@ describe("projectController", () => {
   describe("getProjects", () => {
     it("returns all projects for workspace admin", async () => {
       const mockProjects = [{ id: "p1", title: "Project 1" }];
-      mockWorkspaceAdmin.mockResolvedValueOnce({
+      mockOrgAdmin.mockResolvedValueOnce({
         userId: "admin-123",
         activeOrgId: "org-123",
       });
-      prismaMock.project.findMany.mockResolvedValueOnce(mockProjects);
+      prismaMock.project.findManyWithTrashed.mockResolvedValueOnce(mockProjects);
 
-      const req: unknown = { params: { workspaceId: "ws-123" } };
+      const req: unknown = { params: { organizationId: "org-123" }, query: {} };
       const res = createRes();
 
       await (projectController.getProjects as unknown)(req, res);
 
-      expect(prismaMock.project.findMany).toHaveBeenCalledWith({
+      expect(prismaMock.project.findManyWithTrashed).toHaveBeenCalledWith({
         where: {
-          workspaceId: "ws-123",
+          organizationId: "org-123",
           deletedAt: null,
         },
         include: {
           _count: { select: { members: true } },
+          members: true,
         },
         orderBy: { createdAt: "desc" },
       });
@@ -352,18 +356,18 @@ describe("projectController", () => {
 
     it("returns member-only projects when workspace admin verification fails", async () => {
       const mockProjects = [{ id: "p1", title: "Project 1" }];
-      mockWorkspaceAdmin.mockRejectedValueOnce(new Error("Not admin"));
+      mockOrgAdmin.mockRejectedValueOnce(new Error("Not admin"));
       mockResolveSession.mockResolvedValueOnce({ userId: "user-123" });
-      prismaMock.project.findMany.mockResolvedValueOnce(mockProjects);
+      prismaMock.project.findManyWithTrashed.mockResolvedValueOnce(mockProjects);
 
-      const req: unknown = { params: { workspaceId: "ws-123" } };
+      const req: unknown = { params: { organizationId: "org-123" }, query: {} };
       const res = createRes();
 
       await (projectController.getProjects as unknown)(req, res);
 
-      expect(prismaMock.project.findMany).toHaveBeenCalledWith({
+      expect(prismaMock.project.findManyWithTrashed).toHaveBeenCalledWith({
         where: {
-          workspaceId: "ws-123",
+          organizationId: "org-123",
           deletedAt: null,
           members: {
             some: { userId: "user-123" },
@@ -371,6 +375,7 @@ describe("projectController", () => {
         },
         include: {
           _count: { select: { members: true } },
+          members: true,
         },
         orderBy: { createdAt: "desc" },
       });
@@ -398,7 +403,7 @@ describe("projectController", () => {
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project fetched successfully",
+        message: "PMProject fetched successfully",
         data: projectDetails,
       });
     });
@@ -424,7 +429,7 @@ describe("projectController", () => {
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project updated successfully",
+        message: "PMProject updated successfully",
         data: updatedProject,
       });
     });
@@ -449,7 +454,7 @@ describe("projectController", () => {
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project deleted successfully",
+        message: "PMProject deleted successfully",
         data: {},
       });
     });
@@ -472,11 +477,10 @@ describe("projectController", () => {
       );
       expect(prismaMock.projectMember.findMany).toHaveBeenCalledWith({
         where: { projectId: "proj-123" },
-        include: expect.any(Object),
       });
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project members fetched",
+        message: "PMProject members fetched",
         data: members,
       });
     });
@@ -496,7 +500,7 @@ describe("projectController", () => {
     });
 
     it("throws BadRequestException if user is not in workspace", async () => {
-      prismaMock.workspaceMember.findMany.mockResolvedValueOnce([]); // only 0 members match
+      prismaMock.member.findMany.mockResolvedValueOnce([]); // only 0 members match
 
       const req: unknown = {
         params: { id: "proj-123" },
@@ -506,14 +510,14 @@ describe("projectController", () => {
 
       await expect(
         (projectController.addProjectMembers as unknown)(req, res),
-      ).rejects.toThrow("One or more users are not members of this workspace");
+      ).rejects.toThrow("One or more users are not members of this organization.");
     });
 
     it("upserts project member records if in workspace", async () => {
       prismaMock.project.findUnique.mockResolvedValueOnce({
         organizationId: "org-123",
       });
-      prismaMock.workspaceMember.findMany.mockResolvedValueOnce([
+      prismaMock.member.findMany.mockResolvedValueOnce([
         { userId: "user-123" },
       ]);
       prismaMock.projectMember.upsert.mockResolvedValueOnce({ id: "pm-1" });
@@ -993,7 +997,7 @@ describe("projectController", () => {
       await (projectController.uploadProjectFile as unknown)(req, res);
 
       expect(mockMediaService.addMedia).toHaveBeenCalledWith(
-        "Project",
+        "PMProject",
         "proj-123",
         {
           buffer: req.file.buffer,
@@ -1037,13 +1041,13 @@ describe("projectController", () => {
       await (projectController.getProjectFiles as unknown)(req, res);
 
       expect(mockMediaService.getMedia).toHaveBeenCalledWith(
-        "Project",
+        "PMProject",
         "proj-123",
         "project_files",
       );
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project files fetched successfully",
+        message: "PMProject files fetched successfully",
         data: [expect.objectContaining({ id: "m-1", url: "http://s3/f1.pdf" })],
       });
     });
@@ -1071,12 +1075,12 @@ describe("projectController", () => {
       await (projectController.deleteProjectFile as unknown)(req, res);
 
       expect(prismaMock.media.findFirst).toHaveBeenCalledWith({
-        where: { id: "m-1", modelType: "Project", modelId: "proj-123" },
+        where: { id: "m-1", modelType: "PMProject", modelId: "proj-123" },
       });
       expect(mockMediaService.deleteMedia).toHaveBeenCalledWith("m-1");
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        message: "Project file deleted successfully",
+        message: "PMProject file deleted successfully",
         data: {},
       });
     });
