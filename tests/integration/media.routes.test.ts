@@ -47,6 +47,7 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
     setMockUser(createUser({ id: "user-123", email: "user@example.com" }), {
       activeOrganizationId: "org-123",
     });
+    prismaMock.userOrganization.findFirst.mockResolvedValue({ id: "member-123", role: "owner" });
   });
 
   describe("POST /api/v1/media/avatar", () => {
@@ -97,7 +98,7 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
   describe("POST /api/v1/media/org/logo", () => {
     it("successfully uploads organization logo for owner/admin", async () => {
       // User is Org Admin/Owner
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "member-123",
         role: "owner",
       });
@@ -131,7 +132,7 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
 
     it("returns 403 Forbidden when member is not an owner or admin", async () => {
       vi.mocked(rbacService.authorize).mockResolvedValueOnce(false);
-      prismaMock.member.findFirst.mockResolvedValueOnce(null);
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce(null);
 
       const res = await request(app)
         .post("/api/v1/media/org/logo")
@@ -167,7 +168,8 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
       });
       vi.mocked(rbacService.authorize).mockResolvedValueOnce(true);
       prismaMock.pMProject.findUnique.mockResolvedValueOnce(mockProject);
-      prismaMock.member.findFirst.mockResolvedValueOnce({ id: "member-123" });
+      prismaMock.pMProject.findUniqueWithTrashed.mockResolvedValueOnce(mockProject);
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({ id: "member-123" });
       prismaMock.pMProject.update.mockResolvedValueOnce(mockProject);
 
       const mockMedia = { id: "media-proj-icon" };
@@ -191,6 +193,7 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
 
     it("returns 404 PMProject Not Found when project does not exist", async () => {
       prismaMock.pMProject.findUnique.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUniqueWithTrashed.mockResolvedValueOnce(null);
 
       const res = await request(app)
         .post("/api/v1/media/project/non-existent/icon")
@@ -208,7 +211,8 @@ describe("Media API Endpoint Integration Tests (/api/v1/media)", () => {
         organizationId: "org-123",
       });
       prismaMock.pMProject.findUnique.mockResolvedValueOnce(mockProject);
-      prismaMock.member.findFirst.mockResolvedValueOnce(null);
+      prismaMock.pMProject.findUniqueWithTrashed.mockResolvedValueOnce(mockProject);
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce(null);
 
       const res = await request(app)
         .post("/api/v1/media/project/proj-123/icon")

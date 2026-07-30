@@ -198,34 +198,31 @@ export const mediaService = {
       throw new NotFoundException("Media not found");
     }
 
-    return prisma.annotation.create({
+    const annotation = await prisma.annotation.create({
       data,
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-          },
-        },
-      },
     });
+    const user = await prisma.user.findUnique({
+      where: { id: data.userId },
+      select: { id: true, name: true, image: true },
+    });
+    return { ...annotation, user };
   },
 
   async getAnnotations(mediaId: string) {
-    return prisma.annotation.findMany({
+    const annotations = await prisma.annotation.findMany({
       where: { mediaId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-          },
-        },
-      },
       orderBy: { createdAt: "asc" },
     });
+    const userIds = Array.from(new Set(annotations.map((a) => a.userId)));
+    const users = await prisma.user.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true, image: true },
+    });
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    return annotations.map((a) => ({
+      ...a,
+      user: userMap.get(a.userId) || null,
+    }));
   },
 
   async deleteAnnotation(id: string, userId: string) {

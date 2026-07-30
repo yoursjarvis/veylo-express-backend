@@ -1,10 +1,9 @@
 import prisma from "@/lib/prisma";
-
-import { Prisma } from "../../../../generated/prisma/client.js";
+import type { Prisma } from "../../../../generated/prisma/client.js";
 
 export const orgMembersRepository = {
   async findCallerMember(organizationId: string, userId: string) {
-    return prisma.member.findFirst({
+    return prisma.userOrganization.findFirst({
       where: {
         organizationId,
         userId,
@@ -13,7 +12,7 @@ export const orgMembersRepository = {
   },
 
   async findTargetMember(organizationId: string, targetUserId: string) {
-    return prisma.member.findFirst({
+    return prisma.userOrganization.findFirst({
       where: {
         organizationId,
         userId: targetUserId,
@@ -86,7 +85,7 @@ export const orgMembersRepository = {
       userWhere.banned = false;
     }
 
-    const where: Prisma.MemberWhereInput = {
+    const where: Prisma.UserOrganizationWhereInput = {
       organizationId: params.activeOrgId,
     };
 
@@ -94,7 +93,7 @@ export const orgMembersRepository = {
       where.user = userWhere;
     }
 
-    return prisma.member.findMany({
+    const members = await prisma.userOrganization.findMany({
       where,
       take: params.limit + 1,
       cursor: params.cursor ? { id: params.cursor } : undefined,
@@ -110,39 +109,46 @@ export const orgMembersRepository = {
             banReason: true,
             isActive: true,
             lastLoginAt: true,
-            _count: {
-              select: {
-                roleAssignments: {
-                  where: {
-                    role: {
-                      organizationId: params.activeOrgId,
-                    },
-                  },
-                },
-              },
-            },
-            roleAssignments: {
-              where: {
-                role: {
-                  organizationId: params.activeOrgId,
-                },
-              },
-              include: {
-                role: {
-                  select: {
-                    name: true,
-                  },
-                },
-              },
-            },
           },
         },
       },
     });
+
+    const userIds = Array.from(new Set(members.map((m) => m.userId)));
+    const assignments = (userIds.length > 0 && typeof prisma.userRoleAssignment?.findMany === "function")
+      ? await prisma.userRoleAssignment.findMany({
+          where: {
+            userId: { in: userIds },
+            organizationId: params.activeOrgId,
+          },
+          include: {
+            role: { select: { name: true } },
+          },
+        })
+      : [];
+
+    const assignmentsByUser = new Map<string, typeof assignments>();
+    for (const a of assignments) {
+      const list = assignmentsByUser.get(a.userId) || [];
+      list.push(a);
+      assignmentsByUser.set(a.userId, list);
+    }
+
+    return members.map((m) => {
+      const userAssignments = assignmentsByUser.get(m.userId) || [];
+      return {
+        ...m,
+        user: {
+          ...m.user,
+          _count: { roleAssignments: userAssignments.length },
+          roleAssignments: userAssignments,
+        },
+      };
+    });
   },
 
   async findInvitationById(id: string) {
-    return prisma.invitation.findUnique({
+    return prisma.organizationInvitation.findUnique({
       where: { id },
       include: {
         organization: {
@@ -156,20 +162,20 @@ export const orgMembersRepository = {
   },
 
   async findPendingInvitations(organizationId: string) {
-    return prisma.invitation.findMany({
+    return prisma.organizationInvitation.findMany({
       where: {
-        organizationId,
-        status: "pending",
+        orgId: organizationId,
+        status: "PENDING",
       },
       orderBy: { createdAt: "desc" },
     });
   },
 
   async findInvitationInOrg(id: string, organizationId: string) {
-    return prisma.invitation.findFirst({
+    return prisma.organizationInvitation.findFirst({
       where: {
         id,
-        organizationId,
+        orgId: organizationId,
       },
     });
   },

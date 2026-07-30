@@ -2,7 +2,7 @@ import path from "path";
 
 import { mediaService } from "@/core/media";
 import prisma from "@/lib/prisma";
-import { notificationService } from "@/modules/core/services/notification.service";
+import { pmNotificationAdapter } from "@/modules/pm/events/pm-notification.adapter";
 import { projectRepository } from "@/modules/pm/repositories/project.repository";
 import { BadRequestException, NotFoundException } from "@/utils/app-error";
 import { decrypt, encrypt } from "@/utils/crypto";
@@ -354,7 +354,7 @@ export const projectService = {
     );
 
     // Trigger notification (fire-and-forget)
-    notificationService.handleAddedToProject(projectId, adderId, userIds);
+    pmNotificationAdapter.handleAddedToProject(projectId, adderId, userIds);
 
     return members;
   },

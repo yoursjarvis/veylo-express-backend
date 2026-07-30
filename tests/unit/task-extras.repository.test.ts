@@ -198,7 +198,7 @@ describe("TaskExtrasRepository", () => {
 
   // --- ORG MEMBERSHIP ---
   it("should find org member", async () => {
-    prismaMock.member.findFirst.mockResolvedValueOnce({ id: "m-1" });
+    prismaMock.userOrganization.findFirst.mockResolvedValueOnce({ id: "m-1" });
 
     expect(
       (await taskExtrasRepository.findOrgMember("org-1", "user-1"))?.id,

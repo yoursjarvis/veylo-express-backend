@@ -112,10 +112,10 @@ export const auth = betterAuth({
       create: {
         before: async (user) => {
           // Check if the user is being invited
-          const invitation = await prisma.invitation.findFirst({
+          const invitation = await prisma.organizationInvitation.findFirst({
             where: {
               email: user.email,
-              status: "pending",
+              status: "PENDING",
             },
           });
 
@@ -152,24 +152,24 @@ export const auth = betterAuth({
 
           // Auto-accept pending invitations
           try {
-            const invitations = await prisma.invitation.findMany({
-              where: { email: user.email, status: "pending" },
+            const invitations = await prisma.organizationInvitation.findMany({
+              where: { email: user.email, status: "PENDING" },
             });
 
             for (const inv of invitations) {
-              // Create the member record
-              await prisma.member.create({
+              // Create the member record in userOrganization
+              await prisma.userOrganization.create({
                 data: {
-                  organizationId: inv.organizationId,
+                  organizationId: inv.orgId,
                   userId: user.id,
-                  role: inv.role || "member",
+                  role: inv.role || "ORG_MEMBER",
                 },
               });
 
               // Assign org role via UserRoleAssignment
               const roleName = (inv.role || "member").toLowerCase();
               const orgRole = await prisma.role.findFirst({
-                where: { organizationId: inv.organizationId, name: roleName },
+                where: { organizationId: inv.orgId, name: roleName },
               });
               if (orgRole) {
                 await prisma.userRoleAssignment.create({
@@ -177,28 +177,29 @@ export const auth = betterAuth({
                     userId: user.id,
                     roleId: orgRole.id,
                     scopeType: "ORGANIZATION",
-                    scopeId: inv.organizationId,
-                    organizationId: inv.organizationId,
+                    scopeId: inv.orgId,
+                    organizationId: inv.orgId,
                   },
                 });
               }
 
               // If projectIds scope is defined, add user to those projects
-              if (inv.projectIds && Array.isArray(inv.projectIds)) {
-                for (const projectId of inv.projectIds) {
+              const projectIdsList = inv.projectIds as string[] | null;
+              if (projectIdsList && Array.isArray(projectIdsList)) {
+                for (const projectId of projectIdsList) {
                   if (typeof projectId === "string") {
                     try {
                       await prisma.projectMember.create({
                         data: {
                           projectId,
                           userId: user.id,
-                          organizationId: inv.organizationId,
+                          organizationId: inv.orgId,
                         },
                       });
 
                       const projectRole = await prisma.role.findFirst({
                         where: {
-                          organizationId: inv.organizationId,
+                          organizationId: inv.orgId,
                           name: "member",
                         },
                       });
@@ -209,7 +210,7 @@ export const auth = betterAuth({
                             roleId: projectRole.id,
                             scopeType: "PROJECT",
                             scopeId: projectId,
-                            organizationId: inv.organizationId,
+                            organizationId: inv.orgId,
                           },
                         });
                       }
@@ -224,9 +225,9 @@ export const auth = betterAuth({
               }
 
               // Mark invitation as accepted
-              await prisma.invitation.update({
+              await prisma.organizationInvitation.update({
                 where: { id: inv.id },
-                data: { status: "accepted" },
+                data: { status: "ACCEPTED" },
               });
             }
           } catch (error) {

@@ -315,7 +315,7 @@ describe("OrgMembersService", () => {
         id: "m-2",
       } as unknown);
 
-      prisma.member.findFirst = vi.fn().mockResolvedValueOnce({ id: "m-2" });
+      prisma.userOrganization.findFirst = vi.fn().mockResolvedValueOnce({ id: "m-2" });
       prisma.user.update = vi.fn().mockResolvedValueOnce({ id: "user-2" });
 
       await orgMembersService.updateProfile("org-1", "user-1", "user-2", {
@@ -388,7 +388,7 @@ describe("OrgMembersService", () => {
       vi.mocked(auth.api.createInvitation as unknown).mockResolvedValueOnce({
         id: "inv-1",
       });
-      prisma.invitation.update = vi.fn().mockResolvedValueOnce({});
+      prisma.organizationInvitation.update = vi.fn().mockResolvedValueOnce({});
 
       const invite = await orgMembersService.inviteMember(
         "org-1",
@@ -398,7 +398,7 @@ describe("OrgMembersService", () => {
         {},
       );
       expect(invite?.id).toBe("inv-1");
-      expect(prisma.invitation.update).toHaveBeenCalled();
+      expect(prisma.organizationInvitation.update).toHaveBeenCalled();
     });
 
     it("should bulk invite members via CSV/Excel", async () => {
@@ -493,7 +493,7 @@ describe("OrgMembersService", () => {
       vi.mocked(auth.api.createInvitation as unknown).mockResolvedValueOnce({
         id: "inv-new",
       });
-      prisma.invitation.update = vi.fn().mockResolvedValueOnce({});
+      prisma.organizationInvitation.update = vi.fn().mockResolvedValueOnce({});
 
       const result = await orgMembersService.resendInvitation(
         "org-1",
@@ -502,7 +502,7 @@ describe("OrgMembersService", () => {
         {},
       );
       expect(result?.id).toBe("inv-new");
-      expect(prisma.invitation.update).toHaveBeenCalled();
+      expect(prisma.organizationInvitation.update).toHaveBeenCalled();
     });
 
     it("should throw NotFoundException on resendInvitation if invitation not found", async () => {

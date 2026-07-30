@@ -1,0 +1,91 @@
+model Media {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  modelType            String    @map("model_type")
+  modelId              String    @map("model_id") @db.Uuid
+  collectionName       String    @map("collection_name")
+  name                 String
+  fileName             String    @map("file_name")
+  mimeType             String?   @map("mime_type")
+  disk                 String
+  conversionsDisk      String?   @map("conversions_disk")
+  size                 Int
+  manipulations        Json?
+  customProperties     Json?     @map("custom_properties")
+  generatedConversions Json?     @map("generated_conversions")
+  responsiveImages     Json?     @map("responsive_images")
+  orderColumn          Int?      @map("order_column")
+  version              Int       @default(1)
+  parentMediaId        String?   @map("parent_media_id") @db.Uuid
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parentMedia    Media?        @relation("MediaVersions", fields: [parentMediaId], references: [id], onDelete: Cascade)
+  organizationId String?       @map("organization_id") @db.Uuid
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions       Media[]       @relation("MediaVersions")
+  annotations    Annotation[]
+
+  @@index([modelType, modelId])
+  @@index([organizationId], map: "idx_media_org_id")
+  @@map("media")
+}
+
+model Annotation {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  mediaId   String    @map("media_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  x         Float
+  y         Float
+  content   String    @db.Text
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([mediaId])
+  @@map("annotations")
+}
+
+model SlackWebhook {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  url            String
+  channel        String?
+  isActive       Boolean   @default(true) @map("is_active")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("slack_webhooks")
+}
+
+model Notification {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  recipientId    String    @map("recipient_id") @db.Uuid
+  senderId       String?   @map("sender_id") @db.Uuid
+  taskId         String?   @map("task_id") @db.Uuid
+  projectId      String?   @map("project_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  type           String // mention, assignment, status_change, comment, dependency
+  title          String
+  message        String
+  isRead         Boolean   @default(false) @map("is_read")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  recipient    User         @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender       User?        @relation("NotificationSender", fields: [senderId], references: [id], onDelete: SetNull)
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId], map: "idx_notifications_org_id")
+  @@index([recipientId])
+  @@map("notifications")
+}

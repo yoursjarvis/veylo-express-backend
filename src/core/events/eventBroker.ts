@@ -1,21 +1,7 @@
-export interface CandidateHiredEvent {
-  eventType: "hiring.candidate.hired";
-  orgId: string;
-  candidateId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  jobTitle?: string;
-  department?: string;
-}
+import type { CandidateHiredEvent } from "@/modules/hiring/events/hiring.events";
+import type { EmployeeOnboardedEvent } from "@/modules/hrms/events/hrms.events";
 
-export interface EmployeeOnboardedEvent {
-  eventType: "hrms.employee.onboarded";
-  orgId: string;
-  employeeId: string;
-  userId?: string;
-  email: string;
-}
+export type { CandidateHiredEvent, EmployeeOnboardedEvent };
 
 export class EventBroker {
   private listeners: Map<string, Array<(event: unknown) => Promise<void>>> =

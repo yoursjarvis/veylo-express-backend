@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 
 import { orgMembersRepository } from "@/modules/admin/repositories/org-members.repository";
 
@@ -6,8 +6,8 @@ import { prismaMock } from "../../tests/helpers/db";
 
 describe("OrgMembersRepository", () => {
   it("should find caller member and target member", async () => {
-    prismaMock.member.findFirst.mockResolvedValueOnce({ id: "m-caller" });
-    prismaMock.member.findFirst.mockResolvedValueOnce({ id: "m-target" });
+    prismaMock.userOrganization.findFirst.mockResolvedValueOnce({ id: "m-caller" });
+    prismaMock.userOrganization.findFirst.mockResolvedValueOnce({ id: "m-target" });
 
     expect(
       await orgMembersRepository.findCallerMember("org-1", "user-1"),
@@ -64,7 +64,7 @@ describe("OrgMembersRepository", () => {
   });
 
   it("should find members with search, status, limit, and cursor", async () => {
-    prismaMock.member.findMany.mockResolvedValue([{ id: "m-1" }]);
+    prismaMock.userOrganization.findMany.mockResolvedValue([{ id: "m-1" }]);
 
     const res1 = await orgMembersRepository.findMembers({
       activeOrgId: "org-1",
@@ -84,9 +84,9 @@ describe("OrgMembersRepository", () => {
   });
 
   it("should find invitation by id, pending invitations, and invitation in org", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValueOnce({ id: "invite-1" });
-    prismaMock.invitation.findMany.mockResolvedValueOnce([{ id: "invite-1" }]);
-    prismaMock.invitation.findFirst.mockResolvedValueOnce({ id: "invite-1" });
+    prismaMock.organizationInvitation.findUnique.mockResolvedValueOnce({ id: "invite-1" });
+    prismaMock.organizationInvitation.findMany.mockResolvedValueOnce([{ id: "invite-1" }]);
+    prismaMock.organizationInvitation.findFirst.mockResolvedValueOnce({ id: "invite-1" });
 
     expect(await orgMembersRepository.findInvitationById("invite-1")).toEqual({
       id: "invite-1",

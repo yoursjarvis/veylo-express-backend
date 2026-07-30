@@ -155,23 +155,26 @@ export const auditLogService = {
         orderBy: {
           createdAt: "desc",
         },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              image: true,
-            },
-          },
-        },
       }),
     ]);
+
+    const userIds = Array.from(new Set(logs.map((l) => l.userId)));
+    const users = userIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, name: true, email: true, image: true },
+        })
+      : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const logsWithUser = logs.map((l) => ({
+      ...l,
+      user: userMap.get(l.userId) || null,
+    }));
 
     const totalPages = Math.ceil(total / limit);
 
     return {
-      data: logs,
+      data: logsWithUser,
       meta: {
         total,
         page,
@@ -230,20 +233,25 @@ export const auditLogService = {
       { organizationId },
       filters,
     );
-    const logs = await prisma.auditLog.findMany({
+    const rawLogs = await prisma.auditLog.findMany({
       where,
       orderBy: {
         createdAt: "desc",
       },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-      },
     });
+
+    const exportUserIds = Array.from(new Set(rawLogs.map((l) => l.userId)));
+    const exportUsers = exportUserIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: exportUserIds } },
+          select: { id: true, name: true, email: true },
+        })
+      : [];
+    const exportUserMap = new Map(exportUsers.map((u) => [u.id, u]));
+    const logs = rawLogs.map((l) => ({
+      ...l,
+      user: exportUserMap.get(l.userId) || { name: "", email: "" },
+    }));
 
     // Build CSV content
     const headers = [

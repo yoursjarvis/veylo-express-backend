@@ -1,14 +1,17 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-const { mockAdd, mockQueueAdd } = vi.hoisted(() => ({
-  mockAdd: vi.fn(),
+const { mockPublish, mockQueueAdd } = vi.hoisted(() => ({
+  mockPublish: vi.fn(),
   mockQueueAdd: vi.fn(),
 }));
 
-vi.mock("@/core/queues/audit-log.queue", () => ({
-  auditLogWriteQueue: {
-    add: mockAdd,
+vi.mock("@/lib/kafka/kafka.client", () => ({
+  kafkaClient: {
+    publish: mockPublish,
   },
+}));
+
+vi.mock("@/core/queues/audit-log.queue", () => ({
   auditLogQueue: {
     add: mockQueueAdd,
   },
@@ -66,7 +69,7 @@ describe("AuditLogService", () => {
     vi.clearAllMocks();
   });
 
-  it("UT-AUD-01: enqueues write jobs with correct payload and options", async () => {
+  it("UT-AUD-01: publishes audit log events via kafkaClient with correct payload", async () => {
     const mockData = {
       organizationId: "org-123",
       userId: "user-123",
@@ -87,9 +90,9 @@ describe("AuditLogService", () => {
 
     await auditLogService.log(mockData);
 
-    expect(mockAdd).toHaveBeenCalledTimes(1);
-    expect(mockAdd).toHaveBeenCalledWith(
-      "write-log",
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    expect(mockPublish).toHaveBeenCalledWith(
+      "audit.logs",
       {
         organizationId: "org-123",
         userId: "user-123",
@@ -101,10 +104,6 @@ describe("AuditLogService", () => {
         metadata: { key: "value" },
         ipAddress: "1.2.3.4",
         userAgent: "Mozilla/5.0",
-      },
-      {
-        removeOnComplete: true,
-        removeOnFail: false,
       },
     );
   });
@@ -124,13 +123,12 @@ describe("AuditLogService", () => {
 
     await auditLogService.log(mockData);
 
-    expect(mockAdd).toHaveBeenCalledWith(
-      "write-log",
+    expect(mockPublish).toHaveBeenCalledWith(
+      "audit.logs",
       expect.objectContaining({
         ipAddress: "192.168.1.1",
         userAgent: null,
       }),
-      expect.anything(),
     );
   });
 
@@ -148,76 +146,13 @@ describe("AuditLogService", () => {
 
     await auditLogService.log(mockData);
 
-    expect(mockAdd).toHaveBeenCalledWith(
-      "write-log",
+    expect(mockPublish).toHaveBeenCalledWith(
+      "audit.logs",
       expect.objectContaining({
         ipAddress: null,
         userAgent: null,
       }),
-      expect.anything(),
     );
-  });
-
-  describe("processWriteJob", () => {
-    it("UT-AUD-04: creates an audit log in the database using prisma", async () => {
-      const mockPayload = {
-        organizationId: "org-123",
-        userId: "user-123",
-        action: "TASK_UPDATE",
-        entityType: "Task",
-        entityId: "task-123",
-        entityName: "Test Task",
-        description: "User updated task status",
-        metadata: { status: "Done" },
-        ipAddress: "1.2.3.4",
-        userAgent: "Mozilla/5.0",
-      };
-
-      await auditLogService.processWriteJob(mockPayload);
-
-      expect(prismaMock.auditLog.create).toHaveBeenCalledTimes(1);
-      expect(prismaMock.auditLog.create).toHaveBeenCalledWith({
-        data: {
-          organizationId: "org-123",
-          userId: "user-123",
-          action: "TASK_UPDATE",
-          entityType: "Task",
-          entityId: "task-123",
-          entityName: "Test Task",
-          description: "User updated task status",
-          metadata: { status: "Done" },
-          ipAddress: "1.2.3.4",
-          userAgent: "Mozilla/5.0",
-        },
-      });
-    });
-
-    it("UT-AUD-05: handles optional null fields gracefully", async () => {
-      const mockPayload = {
-        organizationId: "org-123",
-        userId: "user-123",
-        action: "LOGOUT",
-        entityType: "User",
-        description: "User logged out",
-      };
-
-      await auditLogService.processWriteJob(mockPayload);
-
-      expect(prismaMock.auditLog.create).toHaveBeenCalledWith({
-        data: {
-          organizationId: "org-123",
-          userId: "user-123",
-          action: "LOGOUT",
-          entityType: "User",
-          entityId: null,
-          entityName: null,
-          description: "User logged out",
-          metadata: undefined,
-          ipAddress: null,
-          userAgent: null,
-        },
-      });
-    });
   });
 
   describe("buildWhereClause", () => {
@@ -274,7 +209,7 @@ describe("AuditLogService", () => {
         }),
       );
       expect(res.meta.totalPages).toBe(2);
-      expect(res.data).toEqual([{ id: "log-1" }]);
+      expect(res.data).toEqual([{ id: "log-1", user: null }]);
     });
   });
 

@@ -84,7 +84,7 @@ describe("ProjectRepository", () => {
   });
 
   it("should find organization members", async () => {
-    prismaMock.member.findMany.mockResolvedValueOnce([{ id: "wm-1" }]);
+    prismaMock.userOrganization.findMany.mockResolvedValueOnce([{ id: "wm-1" }]);
     const result = await projectRepository.findOrgMembers("org-1", [
       "user-1",
     ]);

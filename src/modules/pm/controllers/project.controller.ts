@@ -15,7 +15,7 @@ import {
   updateVaultItemSchema,
 } from "@/core/validators/project.validator";
 import prisma from "@/lib/prisma";
-import { auditLogService } from "@/modules/admin/services/audit-log.service";
+import { pmAuditAdapter } from "@/modules/pm/events/pm-audit.adapter";
 import { projectService } from "@/modules/pm/services/project.service";
 import { BadRequestException, ForbiddenException } from "@/utils/app-error";
 import { ok } from "@/utils/http-response";
@@ -41,7 +41,7 @@ export const projectController = {
     );
 
     if (session?.user) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId,
         userId: session.user.id,
         action: "CREATE_PROJECT",
@@ -213,7 +213,7 @@ export const projectController = {
     });
 
     if (session?.user) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId: updatedProject.organizationId,
         userId: session.user.id,
         action: "UPDATE_PROJECT",
@@ -242,7 +242,7 @@ export const projectController = {
     });
 
     if (session?.user) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId: deletedProject.organizationId,
         userId: session.user.id,
         action: "DELETE_PROJECT",
@@ -270,7 +270,7 @@ export const projectController = {
     });
 
     if (session?.user) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId: restoredProject.organizationId,
         userId: session.user.id,
         action: "RESTORE_PROJECT",
@@ -298,7 +298,7 @@ export const projectController = {
     });
 
     if (session?.user) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId: deletedProject.organizationId,
         userId: session.user.id,
         action: "FORCE_DELETE_PROJECT",
@@ -340,7 +340,7 @@ export const projectController = {
     }
 
     const { activeOrgId, userId } = await resolveSession(req);
-    const { rbacService } = await import("@/modules/admin/services/rbac.service");
+    const { pmRbacAdapter } = await import("@/modules/pm/adapters/pm-rbac.adapter");
 
     // Pre-fetch all projects (including trashed ones)
     const projects = await prisma.pMProject.findManyWithTrashed({
@@ -353,7 +353,7 @@ export const projectController = {
 
     // Verify permission and constraints for each project
     for (const project of projects) {
-      const isAllowed = await rbacService.authorize(userId, requiredPermission, {
+      const isAllowed = await pmRbacAdapter.authorize(userId, requiredPermission, {
         organizationId: activeOrgId,
         projectId: project.id,
       });
@@ -394,7 +394,7 @@ export const projectController = {
         results.push(updated);
 
         if (session?.user) {
-          await auditLogService.log({
+          await pmAuditAdapter.log({
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "UPDATE_PROJECT_STATUS",
@@ -414,7 +414,7 @@ export const projectController = {
         results.push(updated);
 
         if (session?.user) {
-          await auditLogService.log({
+          await pmAuditAdapter.log({
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "START_PROJECT",
@@ -436,7 +436,7 @@ export const projectController = {
         results.push(members);
 
         if (session?.user) {
-          await auditLogService.log({
+          await pmAuditAdapter.log({
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "ADD_PROJECT_MEMBERS",
@@ -453,7 +453,7 @@ export const projectController = {
         results.push(deleted);
 
         if (session?.user) {
-          await auditLogService.log({
+          await pmAuditAdapter.log({
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "DELETE_PROJECT",
@@ -469,7 +469,7 @@ export const projectController = {
         results.push(restored);
 
         if (session?.user) {
-          await auditLogService.log({
+          await pmAuditAdapter.log({
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "RESTORE_PROJECT",
@@ -485,7 +485,7 @@ export const projectController = {
         results.push(deleted);
 
         if (session?.user) {
-          await auditLogService.log({
+          await pmAuditAdapter.log({
             organizationId: project.organizationId,
             userId: session.user.id,
             action: "FORCE_DELETE_PROJECT",
@@ -535,7 +535,7 @@ export const projectController = {
     });
 
     if (session?.user) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId: project.organizationId,
         userId: session.user.id,
         action: "ADD_PROJECT_MEMBERS",
@@ -574,7 +574,7 @@ export const projectController = {
     });
 
     if (session?.user && targetUser) {
-      await auditLogService.log({
+      await pmAuditAdapter.log({
         organizationId: project.organizationId,
         userId: session.user.id,
         action: "REMOVE_PROJECT_MEMBER",

@@ -1,0 +1,84 @@
+model Organization {
+  id      String  @id @default(uuid(7)) @db.Uuid
+  name    String
+  slug    String? @unique
+  logo    String?
+  ownerId String? @map("owner_id") @db.Uuid
+
+  isPmEnabled    Boolean @default(true) @map("is_pm_enabled")
+  pmCustomDomain String? @map("pm_custom_domain")
+
+  isHrmsEnabled    Boolean @default(false) @map("is_hrms_enabled")
+  hrmsCustomDomain String? @map("hrms_custom_domain")
+
+  isHiringEnabled    Boolean @default(false) @map("is_hiring_enabled")
+  hiringCustomDomain String? @map("hiring_custom_domain")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  metadata  Json?
+
+  owner               User?                    @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  userOrgs            UserOrganization[]
+  teams               Team[]
+  orgInvitations      OrganizationInvitation[]
+  notifications       Notification[]
+  roles               Role[]
+  auditLogs           AuditLog[]
+  slackWebhooks       SlackWebhook[]
+  rolePermissions     RolePermission[]
+  userRoleAssignments UserRoleAssignment[]
+
+  media Media[]
+
+  @@map("organizations")
+}
+
+model Team {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  members      TeamMember[]
+
+  @@map("org_teams")
+}
+
+model TeamMember {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  teamId    String   @map("team_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      String   @default("MEMBER")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("org_team_members")
+}
+
+model OrganizationInvitation {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  orgId           String   @map("org_id") @db.Uuid
+  email           String
+  role            String   @default("ORG_MEMBER")
+  hasPmAccess     Boolean  @default(true) @map("has_pm_access")
+  hasHrmsAccess   Boolean  @default(false) @map("has_hrms_access")
+  hasHiringAccess Boolean  @default(false) @map("has_hiring_access")
+  token           String   @unique
+  inviterId       String?  @map("inviter_id") @db.Uuid
+  status          String   @default("PENDING")
+  projectIds      Json?    @map("project_ids")
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("org_invitations")
+}

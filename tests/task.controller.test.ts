@@ -63,7 +63,7 @@ const { mockVerifyProjectAccess, prismaMock, mockNotificationService } =
         },
         project: projectMock,
         pMProject: projectMock,
-        member: {
+        userOrganization: {
           findFirst: vi.fn().mockResolvedValue(null),
         },
         media: {

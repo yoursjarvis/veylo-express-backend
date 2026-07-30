@@ -131,7 +131,7 @@ export const auditLogExtension = Prisma.defineExtension((client) => {
 });
 
 /**
- * Traverses relations to find organizationId and organizationId.
+ * Resolves organizationId generically without coupling to specific domain models.
  */
 async function resolveContext(
   prismaClient: PrismaClient,
@@ -144,118 +144,14 @@ async function resolveContext(
   const argsObj = args as Record<string, unknown> | null;
   const argsData = argsObj?.data as Record<string, unknown> | undefined;
 
-  let organizationId =
+  const organizationId =
     (resObj?.organizationId as string) ||
     (argsData?.organizationId as string) ||
+    (resObj?.activeOrganizationId as string) ||
+    (argsData?.activeOrganizationId as string) ||
     fallbackOrgId;
 
-  // Traverse PMProject relation
-  const projectId =
-    (resObj?.projectId as string) ||
-    (argsData?.projectId as string) ||
-    ((argsObj?.where as Record<string, unknown> | undefined)
-      ?.projectId as string);
-  if (projectId && !organizationId) {
-    const project = await prismaClient.pMProject.findUnique({
-      where: { id: projectId },
-      select: { organizationId: true },
-    });
-    if (project) {
-      if (!organizationId) organizationId = project.organizationId;
-    }
-  }
-
-  // Traverse PMTask relation
-  const taskId =
-    (resObj?.taskId as string) ||
-    (argsData?.taskId as string) ||
-    ((argsObj?.where as Record<string, unknown> | undefined)?.taskId as string);
-  if (taskId && !organizationId) {
-    const task = await prismaClient.pMTask.findUnique({
-      where: { id: taskId },
-      select: { projectId: true, organizationId: true },
-    });
-    if (task) {
-      if (!organizationId) organizationId = task.organizationId;
-      const project = await prismaClient.pMProject.findUnique({
-        where: { id: task.projectId },
-        select: { organizationId: true },
-      });
-      if (project && !organizationId) organizationId = project.organizationId;
-    }
-  }
-
-  // Traverse Vault relation
-  const vaultId =
-    (resObj?.vaultId as string) ||
-    (argsData?.vaultId as string) ||
-    ((argsObj?.where as Record<string, unknown> | undefined)
-      ?.vaultId as string);
-  if (vaultId && !organizationId) {
-    const vault = await prismaClient.vault.findUnique({
-      where: { id: vaultId },
-      select: { projectId: true },
-    });
-    if (vault) {
-      const project = await prismaClient.pMProject.findUnique({
-        where: { id: vault.projectId },
-        select: { organizationId: true },
-      });
-      if (project) {
-        if (!organizationId) organizationId = project.organizationId;
-      }
-    }
-  }
-
-  // Traverse VaultService relation
-  const serviceId =
-    (resObj?.serviceId as string) ||
-    (argsData?.serviceId as string) ||
-    ((argsObj?.where as Record<string, unknown> | undefined)
-      ?.serviceId as string);
-  if (serviceId && !organizationId) {
-    const service = await prismaClient.vaultService.findUnique({
-      where: { id: serviceId },
-      select: { vaultId: true },
-    });
-    if (service) {
-      const vault = await prismaClient.vault.findUnique({
-        where: { id: service.vaultId },
-        select: { projectId: true },
-      });
-      if (vault) {
-        const project = await prismaClient.pMProject.findUnique({
-          where: { id: vault.projectId },
-          select: { organizationId: true },
-        });
-        if (project) {
-          if (!organizationId) organizationId = project.organizationId;
-        }
-      }
-    }
-  }
-  if (model === "Session") {
-    organizationId =
-      (resObj?.activeOrganizationId as string) ||
-      (argsData?.activeOrganizationId as string) ||
-      fallbackOrgId;
-    const sUserId = (resObj?.userId as string) || (argsData?.userId as string);
-    if (!organizationId && sUserId) {
-      const member = await prismaClient.member.findFirst({
-        where: { userId: sUserId },
-        select: { organizationId: true },
-      });
-      if (member) {
-        organizationId = member.organizationId;
-      }
-    }
-  }
-
-  if (!organizationId) {
-    return null;
-  }
-
-  return { organizationId: organizationId ?? undefined };
+  return { organizationId: organizationId || undefined };
 }
 
 /**

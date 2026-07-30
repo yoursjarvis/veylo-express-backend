@@ -3,13 +3,22 @@ import prisma from "@/lib/prisma";
 export const notificationRepository = {
   // Controller database access
   async getNotifications(recipientId: string) {
-    return prisma.notification.findMany({
+    const notifications = await prisma.notification.findMany({
       where: { recipientId },
-      include: {
-        sender: { select: { id: true, name: true, image: true } },
-      },
       orderBy: { createdAt: "desc" },
     });
+    const senderIds = Array.from(
+      new Set(notifications.map((n) => n.senderId).filter((id): id is string => Boolean(id)))
+    );
+    const senders = await prisma.user.findMany({
+      where: { id: { in: senderIds } },
+      select: { id: true, name: true, image: true },
+    });
+    const senderMap = new Map(senders.map((s) => [s.id, s]));
+    return notifications.map((n) => ({
+      ...n,
+      sender: n.senderId ? senderMap.get(n.senderId) || null : null,
+    }));
   },
 
   async findById(id: string) {

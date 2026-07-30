@@ -312,7 +312,7 @@ export const orgMembersService = {
     );
 
     // Verify user belongs to org
-    const member = await prisma.member.findFirst({
+    const member = await prisma.userOrganization.findFirst({
       where: {
         userId: targetUserId,
         organizationId: activeOrgId,
@@ -424,7 +424,7 @@ export const orgMembersService = {
     });
 
     if (invitation && projectIds && projectIds.length > 0) {
-      await prisma.invitation.update({
+      await prisma.organizationInvitation.update({
         where: { id: invitation.id },
         data: { projectIds },
       });
@@ -603,7 +603,7 @@ export const orgMembersService = {
       Array.isArray(invitation.projectIds) &&
       invitation.projectIds.length > 0
     ) {
-      await prisma.invitation.update({
+      await prisma.organizationInvitation.update({
         where: { id: result.id },
         data: { projectIds: invitation.projectIds as string[] },
       });

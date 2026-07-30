@@ -56,11 +56,11 @@ export const orgRepository = {
         },
       });
 
-      await tx.member.create({
+      await tx.userOrganization.create({
         data: {
           organizationId: org.id,
           userId: data.userId,
-          role: "owner",
+          role: "ORG_ADMIN",
         },
       });
 

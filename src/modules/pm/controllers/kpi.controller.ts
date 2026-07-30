@@ -4,7 +4,7 @@ import { asyncHandler } from "@/core/middleware/async-handler.middleware";
 import { auth } from "@/lib/auth/auth";
 import { betterAuthHeaders } from "@/lib/auth/node-headers";
 import prisma from "@/lib/prisma";
-import { rbacService } from "@/modules/admin/services/rbac.service";
+import { pmRbacAdapter } from "@/modules/pm/adapters/pm-rbac.adapter";
 import { UnauthorizedException, NotFoundException } from "@/utils/app-error";
 import { ok } from "@/utils/http-response";
 
@@ -13,7 +13,7 @@ async function checkKpiAccess(
   organizationId: string,
   isAdminRoute = false,
 ) {
-  const hasAdmin = await rbacService.authorize(userId, "kpi:view-admin", {
+  const hasAdmin = await pmRbacAdapter.authorize(userId, "kpi:view-admin", {
     organizationId,
   });
   if (isAdminRoute && !hasAdmin) {
@@ -22,7 +22,7 @@ async function checkKpiAccess(
     );
   }
   if (!isAdminRoute) {
-    const hasMember = await rbacService.authorize(userId, "kpi:view-member", {
+    const hasMember = await pmRbacAdapter.authorize(userId, "kpi:view-member", {
       organizationId,
     });
     if (!hasAdmin && !hasMember) {
@@ -283,7 +283,7 @@ export const kpiController = {
       }
     });
 
-    const isAdminOrOwner = await rbacService
+    const isAdminOrOwner = await pmRbacAdapter
       .authorize(session.user.id, "member:read", { organizationId })
       .catch(() => false);
 

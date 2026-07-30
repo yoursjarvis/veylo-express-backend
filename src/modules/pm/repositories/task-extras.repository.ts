@@ -192,8 +192,11 @@ export const taskExtrasRepository = {
 
   // --- ORG MEMBERSHIP FOR COMMENT DELETE AUTH ---
   async findOrgMember(organizationId: string, userId: string) {
-    return prisma.member.findFirst({
-      where: { organizationId, userId },
+    return prisma.userOrganization.findFirst({
+      where: {
+        organizationId,
+        userId,
+      },
     });
   },
 

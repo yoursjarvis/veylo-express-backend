@@ -51,3 +51,12 @@ vi.mock("@/modules/admin/services/rbac.service", () => ({
     getPermissionsForContext: vi.fn().mockResolvedValue(["*"]),
   },
 }));
+
+vi.mock("@/lib/redis", () => ({
+  redis: {
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue("OK"),
+    del: vi.fn().mockResolvedValue(1),
+    on: vi.fn(),
+  },
+}));

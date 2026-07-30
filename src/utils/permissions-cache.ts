@@ -7,7 +7,7 @@ import { redis } from "@/lib/redis";
  */
 export async function invalidateUserPermissionsCache(userId: string) {
   try {
-    await redis.incr(`user:permissions_version:${userId}`);
+    await redis.incr(`admin:user:permissions_version:${userId}`);
   } catch (error) {
     logger.error(
       { error, userId },
@@ -31,7 +31,7 @@ export async function invalidateRolePermissionsCache(roleId: string) {
     if (assignments && assignments.length > 0) {
       const pipeline = redis.pipeline();
       assignments.forEach((assignment) => {
-        pipeline.incr(`user:permissions_version:${assignment.userId}`);
+        pipeline.incr(`admin:user:permissions_version:${assignment.userId}`);
       });
       await pipeline.exec();
     }

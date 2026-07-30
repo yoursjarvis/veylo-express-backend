@@ -7,7 +7,7 @@ import {
   portfolioUpdateSchema,
 } from "@/core/validators/portfolio.validator";
 import prisma from "@/lib/prisma";
-import { rbacService } from "@/modules/admin/services/rbac.service";
+import { pmRbacAdapter } from "@/modules/pm/adapters/pm-rbac.adapter";
 import { portfolioService } from "@/modules/pm/services/portfolio.service";
 import { ForbiddenException, NotFoundException } from "@/utils/app-error";
 import { ok } from "@/utils/http-response";
@@ -17,7 +17,7 @@ export const portfolioController = {
     const organizationId = req.params.organizationId as string;
     const { activeOrgId, userId } = await resolveSession(req);
 
-    const isAllowed = await rbacService.authorize(userId, "portfolio:read", {
+    const isAllowed = await pmRbacAdapter.authorize(userId, "portfolio:read", {
       organizationId: activeOrgId,
     });
 
@@ -51,7 +51,7 @@ export const portfolioController = {
       throw new NotFoundException("Portfolio not found");
     }
 
-    const isAllowed = await rbacService.authorize(userId, "portfolio:read", {
+    const isAllowed = await pmRbacAdapter.authorize(userId, "portfolio:read", {
       organizationId: activeOrgId,
     });
 
@@ -68,7 +68,7 @@ export const portfolioController = {
     const organizationId = req.params.organizationId as string;
     const { activeOrgId, userId } = await resolveSession(req);
 
-    const isAllowed = await rbacService.authorize(userId, "portfolio:create", {
+    const isAllowed = await pmRbacAdapter.authorize(userId, "portfolio:create", {
       organizationId: activeOrgId,
     });
 
@@ -101,7 +101,7 @@ export const portfolioController = {
       throw new NotFoundException("Portfolio not found");
     }
 
-    const isAllowed = await rbacService.authorize(userId, "portfolio:update", {
+    const isAllowed = await pmRbacAdapter.authorize(userId, "portfolio:update", {
       organizationId: activeOrgId,
     });
 
@@ -133,7 +133,7 @@ export const portfolioController = {
       throw new NotFoundException("Portfolio not found");
     }
 
-    const isAllowed = await rbacService.authorize(userId, "portfolio:delete", {
+    const isAllowed = await pmRbacAdapter.authorize(userId, "portfolio:delete", {
       organizationId: activeOrgId,
     });
 
@@ -160,7 +160,7 @@ export const portfolioController = {
       throw new NotFoundException("Portfolio not found");
     }
 
-    const isAllowed = await rbacService.authorize(userId, "portfolio:restore", {
+    const isAllowed = await pmRbacAdapter.authorize(userId, "portfolio:restore", {
       organizationId: activeOrgId,
     });
 
@@ -187,7 +187,7 @@ export const portfolioController = {
       throw new NotFoundException("Portfolio not found");
     }
 
-    const isAllowed = await rbacService.authorize(
+    const isAllowed = await pmRbacAdapter.authorize(
       userId,
       "portfolio:force-delete",
       {

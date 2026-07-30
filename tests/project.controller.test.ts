@@ -42,8 +42,9 @@ const {
       organization: {
         findUnique: vi.fn(),
       },
-      member: {
+      userOrganization: {
         findMany: vi.fn(),
+        findFirst: vi.fn(),
       },
       project: pmProjectMockObj,
       pMProject: pmProjectMockObj,
@@ -500,7 +501,7 @@ describe("projectController", () => {
     });
 
     it("throws BadRequestException if user is not in workspace", async () => {
-      prismaMock.member.findMany.mockResolvedValueOnce([]); // only 0 members match
+      prismaMock.userOrganization.findMany.mockResolvedValueOnce([]); // only 0 returned (user not in org)
 
       const req: unknown = {
         params: { id: "proj-123" },
@@ -517,7 +518,7 @@ describe("projectController", () => {
       prismaMock.project.findUnique.mockResolvedValueOnce({
         organizationId: "org-123",
       });
-      prismaMock.member.findMany.mockResolvedValueOnce([
+      prismaMock.userOrganization.findMany.mockResolvedValueOnce([
         { userId: "user-123" },
       ]);
       prismaMock.projectMember.upsert.mockResolvedValueOnce({ id: "pm-1" });

@@ -22,13 +22,13 @@ describe("MediaRepository", () => {
   });
 
   it("should find org member", async () => {
-    prismaMock.member.findFirst.mockResolvedValueOnce({
+    prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
       id: "member-1",
       userId: "user-1",
       organizationId: "org-1",
     });
     const result = await mediaRepository.findOrgMember("org-1", "user-1");
-    expect(prismaMock.member.findFirst).toHaveBeenCalledWith({
+    expect(prismaMock.userOrganization.findFirst).toHaveBeenCalledWith({
       where: { organizationId: "org-1", userId: "user-1" },
     });
     expect(result?.id).toBe("member-1");

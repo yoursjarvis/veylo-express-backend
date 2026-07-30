@@ -37,20 +37,24 @@ const standardMock = () => ({
 const projectMock = standardMock();
 const taskMock = standardMock();
 const sprintMock = standardMock();
+const userOrgMock = standardMock();
+const orgInviteMock = standardMock();
 
 export const prismaMock = {
   // Mock transaction interface to execute callbacks using the same mock layer
   $transaction: vi.fn().mockImplementation((cb) => cb(prismaMock)),
   $queryRaw: vi.fn(),
 
-  member: standardMock(),
+  member: userOrgMock,
+  userOrganization: userOrgMock,
+  invitation: orgInviteMock,
+  organizationInvitation: orgInviteMock,
   session: {
     ...standardMock(),
     updateMany: vi.fn().mockResolvedValue({ count: 1 }),
   },
   project: projectMock,
   pMProject: projectMock,
-  userOrganization: standardMock(),
   objective: {
     ...standardMock(),
     findFirstWithTrashed: vi.fn().mockResolvedValue(null),
@@ -67,7 +71,6 @@ export const prismaMock = {
   projectTemplate: standardMock(),
   user: standardMock(),
   organization: standardMock(),
-  invitation: standardMock(),
   task: taskMock,
   pMTask: taskMock,
   taskStatus: standardMock(),

@@ -333,7 +333,7 @@ export const projectRepository = {
 
   findOrgMembers(organizationId: string | null, userIds: string[]) {
     if (!organizationId) return userIds.map((userId) => ({ userId }));
-    return prisma.member.findMany({
+    return prisma.userOrganization.findMany({
       where: {
         organizationId,
         userId: { in: userIds },

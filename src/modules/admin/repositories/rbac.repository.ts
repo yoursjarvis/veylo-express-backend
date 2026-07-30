@@ -428,7 +428,7 @@ export const rbacRepository = {
       ];
     }
 
-    return prisma.role.findMany({
+    const roles = await prisma.role.findMany({
       where: whereClause,
       include: {
         permissions: {
@@ -438,15 +438,6 @@ export const rbacRepository = {
         },
         assignments: {
           where: { organizationId },
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                image: true,
-              },
-            },
-          },
         },
         _count: {
           select: {
@@ -457,6 +448,25 @@ export const rbacRepository = {
         },
       },
     });
+
+    const userIds = Array.from(
+      new Set(roles.flatMap((r: any) => ((r.assignments as any[]) || []).map((a: any) => a.userId)))
+    );
+    const users = (userIds.length > 0 && typeof prisma.user?.findMany === "function")
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, name: true, image: true },
+        })
+      : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    return roles.map((role: any) => ({
+      ...role,
+      assignments: ((role.assignments as any[]) || []).map((a: any) => ({
+        ...a,
+        user: userMap.get(a.userId) || null,
+      })),
+    }));
   },
 
   async updateRole(
@@ -801,14 +811,16 @@ async function syncMemberRolesToBetterAuth(
     .map((a: { role: { name: string } }) => a.role.name.toLowerCase())
     .join(",");
 
-  // Update the Better Auth member record
-  await (db.member.updateMany as unknown as Function)({
-    where: {
-      userId,
-      organizationId: orgId,
-    },
-    data: {
-      role: roleNames || "member",
-    },
-  });
+  // Update the userOrganization record
+  if (typeof (db as any).userOrganization?.updateMany === "function") {
+    await (db as any).userOrganization.updateMany({
+      where: {
+        userId,
+        organizationId: orgId,
+      },
+      data: {
+        role: roleNames || "member",
+      },
+    });
+  }
 }

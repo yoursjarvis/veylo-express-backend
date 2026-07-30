@@ -1,4 +1,4 @@
-import { notificationService } from "@/modules/core/services/notification.service";
+import { pmNotificationAdapter } from "@/modules/pm/events/pm-notification.adapter";
 import { taskExtrasRepository } from "@/modules/pm/repositories/task-extras.repository";
 import { taskRepository } from "@/modules/pm/repositories/task.repository";
 import {
@@ -213,7 +213,7 @@ export const taskExtrasService = {
     });
 
     // Trigger comment added notifications (fire-and-forget)
-    notificationService.handleCommentAdded(comment.id, userId);
+    pmNotificationAdapter.handleCommentAdded(comment.id, userId);
 
     return comment;
   },
@@ -348,8 +348,8 @@ export const taskExtrasService = {
 
   async toggleCommentReaction(
     commentId: string,
-    emoji: string,
     userId: string,
+    emoji: string,
   ) {
     const existing = await taskExtrasRepository.findCommentReaction(
       commentId,
@@ -369,7 +369,7 @@ export const taskExtrasService = {
     );
 
     // Trigger notification (fire-and-forget)
-    notificationService.handleCommentReaction(reaction.id);
+    pmNotificationAdapter.handleCommentReaction(reaction.id);
 
     return { toggledOn: true, reaction };
   },

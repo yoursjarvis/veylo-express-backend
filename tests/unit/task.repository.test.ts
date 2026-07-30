@@ -110,7 +110,7 @@ describe("TaskRepository", () => {
   it("should find user, project, and member by id", async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({ id: "user-1" });
     prismaMock.pMProject.findUnique.mockResolvedValueOnce({ id: "proj-1" });
-    prismaMock.member.findFirst.mockResolvedValueOnce({ id: "member-1" });
+    prismaMock.userOrganization.findFirst.mockResolvedValueOnce({ id: "member-1" });
 
     expect(await taskRepository.findUserById("user-1")).toEqual({
       id: "user-1",

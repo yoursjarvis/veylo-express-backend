@@ -19,7 +19,7 @@ const {
   mockCancelInvitation: vi.fn(),
   mockSetUserPassword: vi.fn(),
   prismaMock: {
-    member: {
+    userOrganization: {
       findFirst: vi.fn(),
       findMany: vi.fn(),
     },
@@ -32,7 +32,7 @@ const {
       create: vi.fn(),
       findMany: vi.fn(),
     },
-    invitation: {
+    organizationInvitation: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -133,7 +133,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "member",
       }); // not admin/owner
@@ -152,7 +152,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem", role: "owner" }) // caller
         .mockResolvedValueOnce(null); // target
 
@@ -169,7 +169,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem" }) // caller is member
         .mockResolvedValueOnce({ id: "target-mem" }); // target is member
       prismaMock.userRoleAssignment.findFirst
@@ -193,7 +193,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem", role: "owner" })
         .mockResolvedValueOnce({ id: "target-mem", role: "member" });
       prismaMock.user.update.mockResolvedValueOnce({});
@@ -228,7 +228,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem", role: "owner" })
         .mockResolvedValueOnce({ id: "target-mem", role: "member" });
       prismaMock.user.update.mockResolvedValueOnce({});
@@ -256,7 +256,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem", role: "owner" })
         .mockResolvedValueOnce({ id: "target-mem", role: "member" });
       prismaMock.session.deleteMany.mockResolvedValueOnce({});
@@ -283,7 +283,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem", role: "owner" })
         .mockResolvedValueOnce({ id: "target-mem", role: "member" });
       mockImpersonate.mockResolvedValueOnce({ token: "impers-tok" });
@@ -306,7 +306,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValue({ id: "caller-mem", role: "owner", userId: "u1" })
         .mockResolvedValue({ id: "target-mem", role: "member" });
       mockImpersonate.mockRejectedValueOnce(new Error("API check failed"));
@@ -334,7 +334,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
@@ -353,7 +353,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
@@ -385,7 +385,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
@@ -413,22 +413,24 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
-      prismaMock.member.findMany.mockResolvedValueOnce([{ id: "mem-1" }]);
+      prismaMock.userOrganization.findMany.mockResolvedValueOnce([{ id: "mem-1" }]);
 
       const req: unknown = { query: {} };
       const res = createRes();
 
       await (orgMembersController.getMembers as unknown)(req, res);
 
-      expect(prismaMock.member.findMany).toHaveBeenCalled();
+      expect(prismaMock.userOrganization.findMany).toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledWith({
         success: true,
         message: "Members fetched",
-        data: expect.objectContaining({ members: [{ id: "mem-1" }] }),
+        data: expect.objectContaining({
+          members: [expect.objectContaining({ id: "mem-1" })],
+        }),
       });
     });
   });
@@ -443,7 +445,7 @@ describe("orgMembersController", () => {
         expiresAt: new Date(),
         organization: { name: "Org", slug: "org" },
       };
-      prismaMock.invitation.findUnique.mockResolvedValueOnce(invitation);
+      prismaMock.organizationInvitation.findUnique.mockResolvedValueOnce(invitation);
 
       const req: unknown = { params: { id: "inv-1" } };
       const res = createRes();
@@ -461,7 +463,7 @@ describe("orgMembersController", () => {
     });
 
     it("returns 404 if invitation not found", async () => {
-      prismaMock.invitation.findUnique.mockResolvedValueOnce(null);
+      prismaMock.organizationInvitation.findUnique.mockResolvedValueOnce(null);
 
       const req: unknown = { params: { id: "inv-1" } };
       const res = createRes();
@@ -481,18 +483,18 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
-      prismaMock.invitation.findMany.mockResolvedValueOnce([{ id: "inv-1" }]);
+      prismaMock.organizationInvitation.findMany.mockResolvedValueOnce([{ id: "inv-1" }]);
 
       const req: unknown = {};
       const res = createRes();
 
       await (orgMembersController.getPendingInvitations as unknown)(req, res);
 
-      expect(prismaMock.invitation.findMany).toHaveBeenCalled();
+      expect(prismaMock.organizationInvitation.findMany).toHaveBeenCalled();
     });
   });
 
@@ -502,11 +504,11 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
-      prismaMock.invitation.findFirst.mockResolvedValueOnce({ id: "inv-1" });
+      prismaMock.organizationInvitation.findFirst.mockResolvedValueOnce({ id: "inv-1" });
       mockCancelInvitation.mockResolvedValueOnce({ id: "inv-1" });
 
       const req: unknown = { params: { id: "inv-1" } };
@@ -529,7 +531,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
@@ -557,7 +559,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
@@ -582,7 +584,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce({
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce({
         id: "caller-mem",
         role: "owner",
       });
@@ -607,7 +609,7 @@ describe("orgMembersController", () => {
         user: { id: "u1" },
         session: { activeOrganizationId: "org1" },
       });
-      prismaMock.member.findFirst
+      prismaMock.userOrganization.findFirst
         .mockResolvedValueOnce({ id: "caller-mem", role: "owner" }) // for verifyAdminAccess caller
         .mockResolvedValueOnce({ id: "target-mem" }); // for verifyAdminAccess target or user org membership check
       prismaMock.user.update.mockResolvedValueOnce({});

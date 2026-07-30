@@ -1,0 +1,161 @@
+model User {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  firstName           String    @map("first_name")
+  lastName            String    @map("last_name")
+  name                String    @map("name")
+  email               String    @unique @map("email")
+  emailVerified       Boolean   @default(false) @map("email_verified")
+  image               String?   @map("image")
+  isActive            Boolean   @default(true) @map("is_active")
+  lastLoginAt         DateTime? @map("last_login_at")
+  passwordChangedAt   DateTime? @map("password_changed_at")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  deletedAt           DateTime? @map("deleted_at")
+
+  // Admin Plugin Fields
+  role       String?   @default("user") @map("role")
+  banned     Boolean?  @default(false) @map("banned")
+  banReason  String?   @map("ban_reason")
+  banExpires DateTime? @map("ban_expires")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  twoFactorEnabled        Boolean? @map("two_factor_enabled")
+  notificationPreferences String?  @default("[]") @map("notification_preferences")
+  timezone                String?  @map("timezone")
+  dateTimeFormat          String?  @map("date_time_format")
+
+  userOrgs              UserOrganization[]
+  teamMemberships       TeamMember[]
+  sessions              Session[]
+  accounts              Account[]
+  twoFactors            TwoFactor[]
+  notificationsReceived Notification[]       @relation("NotificationRecipient")
+  notificationsSent     Notification[]       @relation("NotificationSender")
+  roleAssignments       UserRoleAssignment[]
+  annotations           Annotation[]
+  ownedOrganizations    Organization[]       @relation("OrgOwner")
+  auditLogs             AuditLog[]
+
+  @@index([email], map: "idx_users_email")
+  @@index([isActive], map: "idx_users_is_active")
+  @@index([deletedAt], map: "idx_users_deleted_at")
+  @@index([lockedUntil], map: "idx_users_locked_until")
+  @@map("users")
+}
+
+model Session {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  token                String    @unique @map("token")
+  expiresAt            DateTime  @map("expires_at")
+  ipAddress            String?   @map("ip_address")
+  userAgent            String?   @map("user_agent")
+  deviceName           String?   @map("device_name")
+  browser              String?   @map("browser")
+  os                   String?   @map("os")
+  country              String?   @map("country")
+  location             String?   @map("location")
+  lastActiveAt         DateTime? @map("last_active_at")
+  revokedAt            DateTime? @map("revoked_at")
+  activeOrganizationId String?   @map("active_organization_id")
+  impersonatedBy       String?   @map("impersonated_by")
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_sessions_user_id")
+  @@index([token], map: "idx_sessions_token")
+  @@index([expiresAt], map: "idx_sessions_expires_at")
+  @@index([revokedAt], map: "idx_sessions_revoked_at")
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  userId                String    @map("user_id") @db.Uuid
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
+  scope                 String?   @map("scope")
+  password              String?   @map("password")
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId], map: "uq_accounts_provider_account_id")
+  @@index([userId], map: "idx_accounts_user_id")
+  @@index([providerId], map: "idx_accounts_provider_id")
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  identifier String   @map("identifier")
+  value      String   @map("value")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([identifier], map: "idx_verifications_identifier")
+  @@index([expiresAt], map: "idx_verifications_expires_at")
+  @@map("verifications")
+}
+
+model UserOrganization {
+  id             String @id @default(uuid(7)) @db.Uuid
+  userId         String @map("user_id") @db.Uuid
+  organizationId String @map("org_id") @db.Uuid
+  role           String @default("ORG_MEMBER")
+
+  hasPmAccess     Boolean   @default(true) @map("has_pm_access")
+  hasHrmsAccess   Boolean   @default(false) @map("has_hrms_access")
+  hasHiringAccess Boolean   @default(false) @map("has_hiring_access")
+  status          String    @default("ACTIVE")
+  banned          Boolean?  @default(false)
+  banReason       String?   @map("ban_reason")
+  banExpires      DateTime? @map("ban_expires")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  moduleRoles  UserModuleRole[]
+
+  @@unique([userId, organizationId])
+  @@map("core_user_organizations")
+}
+
+model UserModuleRole {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  userOrganizationId String   @map("user_org_id") @db.Uuid
+  module             String
+  role               String
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  userOrg UserOrganization @relation(fields: [userOrganizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userOrganizationId, module, role])
+  @@map("core_user_module_roles")
+}
+
+model TwoFactor {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  secret      String
+  backupCodes String    @map("backup_codes")
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified    Boolean
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("two_factors")
+}

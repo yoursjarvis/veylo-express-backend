@@ -154,7 +154,7 @@ describe("RbacRepository", () => {
     });
 
     expect(result.count).toBe(1);
-    expect(prismaMock.member.updateMany).toHaveBeenCalled();
+    expect(prismaMock.userOrganization.updateMany).toHaveBeenCalled();
   });
 
   it("should remove roles from user (PROJECT)", async () => {

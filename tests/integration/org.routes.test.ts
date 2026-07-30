@@ -27,7 +27,10 @@ import { createUser, createOrganization } from "../helpers/factories";
 describe("Org API Endpoint Integration Tests (/api/v1/org)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    setMockUser(createUser({ id: "user-123", email: "user@example.com" }));
+    setMockUser(createUser({ id: "user-123", email: "user@example.com" }), {
+      activeOrganizationId: "org-123",
+    });
+    prismaMock.userOrganization.findFirst.mockResolvedValue({ id: "caller", role: "owner" });
   });
 
   describe("POST /api/v1/org/setup", () => {
@@ -36,7 +39,7 @@ describe("Org API Endpoint Integration Tests (/api/v1/org)", () => {
       prismaMock.session.findUnique.mockResolvedValueOnce({
         id: "session-123",
       });
-      prismaMock.member.findFirst.mockResolvedValueOnce(null);
+      prismaMock.userOrganization.findFirst.mockResolvedValueOnce(null);
       prismaMock.organization.findUnique.mockResolvedValueOnce(null);
 
       const createdOrg = createOrganization({
@@ -45,7 +48,7 @@ describe("Org API Endpoint Integration Tests (/api/v1/org)", () => {
         slug: "acme",
       });
       prismaMock.organization.create.mockResolvedValueOnce(createdOrg);
-      prismaMock.member.create.mockResolvedValueOnce({ id: "mem-new" });
+      prismaMock.userOrganization.create.mockResolvedValueOnce({ id: "mem-new" });
       prismaMock.session.update.mockResolvedValueOnce({ id: "session-123" });
 
       const res = await request(app)
@@ -59,8 +62,8 @@ describe("Org API Endpoint Integration Tests (/api/v1/org)", () => {
 
   describe("POST /api/v1/org/members/:id/ban", () => {
     it("bans user successfully", async () => {
-      prismaMock.member.findFirst.mockReset();
-      prismaMock.member.findFirst.mockImplementation((args: unknown) => {
+      prismaMock.userOrganization.findFirst.mockReset();
+      prismaMock.userOrganization.findFirst.mockImplementation((args: any) => {
         if (args?.where?.userId === "user-123") {
           return Promise.resolve({ id: "caller", role: "owner" });
         }
@@ -84,7 +87,7 @@ describe("Org API Endpoint Integration Tests (/api/v1/org)", () => {
 
   describe("POST /api/v1/org/members/invite", () => {
     it("returns 400 if email is missing", async () => {
-      prismaMock.member.findFirst.mockImplementation((args: unknown) => {
+      prismaMock.userOrganization.findFirst.mockImplementation((args: any) => {
         if (args?.where?.userId === "user-123") {
           return Promise.resolve({ id: "caller", role: "owner" });
         }

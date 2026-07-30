@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { rbacService } from "@/modules/admin/services/rbac.service";
+import { pmRbacAdapter } from "@/modules/pm/adapters/pm-rbac.adapter";
 import { docRepository } from "@/modules/pm/repositories/doc.repository";
 import {
   BadRequestException,
@@ -17,7 +17,7 @@ function slugify(text: string): string {
 
 export const docService = {
   async checkPermission(userId: string, projectId: string, permission: string) {
-    const hasPermission = await rbacService.authorize(userId, permission, {
+    const hasPermission = await pmRbacAdapter.authorize(userId, permission, {
       projectId,
     });
     if (!hasPermission) {
@@ -498,7 +498,7 @@ export const docService = {
 
     if (comment.userId !== userId) {
       // Check if project admin to allow deleting other users' comments
-      const isProjectAdmin = await rbacService.authorize(
+      const isProjectAdmin = await pmRbacAdapter.authorize(
         userId,
         "project-doc:delete",
         { projectId: comment.doc.projectId },

@@ -15,7 +15,7 @@ const { mockGetSession, prismaMock, mockMediaService } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       update: vi.fn(),
     },
-    member: {
+    userOrganization: {
       findFirst: vi.fn(),
       create: vi.fn(),
     },
@@ -188,7 +188,7 @@ describe("orgController", () => {
       const createdWorkspace = { id: "ws-new", name: "New Ws", slug: "new-ws" };
 
       prismaMock.organization.create.mockResolvedValueOnce(createdOrg);
-      prismaMock.member.create.mockResolvedValueOnce({ id: "mem-new" });
+      prismaMock.userOrganization.create.mockResolvedValueOnce({ id: "mem-new" });
       prismaMock.session.update.mockResolvedValueOnce({ id: "s1" });
 
       const req: unknown = {
@@ -227,7 +227,7 @@ describe("orgController", () => {
         logo: null,
       };
       prismaMock.organization.create.mockResolvedValueOnce(createdOrg);
-      prismaMock.member.create.mockResolvedValueOnce({ id: "mem-new" });
+      prismaMock.userOrganization.create.mockResolvedValueOnce({ id: "mem-new" });
       prismaMock.session.update.mockResolvedValueOnce({ id: "s1" });
 
       mockMediaService.addMedia.mockResolvedValueOnce({ id: "media-1" });

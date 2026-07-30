@@ -247,7 +247,7 @@ export const taskRepository = {
   },
 
   findMember(organizationId: string, userId: string) {
-    return prisma.member.findFirst({
+    return prisma.userOrganization.findFirst({
       where: {
         organizationId,
         userId,

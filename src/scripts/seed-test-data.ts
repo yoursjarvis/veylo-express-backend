@@ -114,11 +114,11 @@ async function main() {
       );
 
       // Create Org Member record for owner
-      await prisma.member.create({
+      await prisma.userOrganization.create({
         data: {
           organizationId: orgId,
           userId: ownerUser.id,
-          role: "owner",
+          role: "ORG_ADMIN",
         },
       });
     }
@@ -154,10 +154,11 @@ async function main() {
     });
 
     // Create Org Member
-    await prisma.member.create({
+    await prisma.userOrganization.create({
       data: {
         organizationId: orgId,
         userId: user.id,
+        role: "ORG_MEMBER",
       },
     });
 

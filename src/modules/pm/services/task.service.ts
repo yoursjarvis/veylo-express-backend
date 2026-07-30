@@ -1,7 +1,7 @@
 import { mediaService } from "@/core/media";
 import { TaskUpdateRequest } from "@/core/validators/task.validator";
 import prisma from "@/lib/prisma";
-import { notificationService } from "@/modules/core/services/notification.service";
+import { pmNotificationAdapter } from "@/modules/pm/events/pm-notification.adapter";
 import { taskRepository } from "@/modules/pm/repositories/task.repository";
 import { automationService } from "@/modules/pm/services/automation.service";
 import { workflowService } from "@/modules/pm/services/workflow.service";
@@ -171,7 +171,7 @@ export const taskService = {
     );
 
     // Trigger notification in background
-    notificationService.handleTaskCreated(task.id, userId);
+    pmNotificationAdapter.handleTaskCreated(task.id, userId);
 
     // Trigger automation rules in background
     automationService
@@ -851,7 +851,7 @@ export const taskService = {
     const updatedTask = await taskRepository.updateTask(taskId, updateData);
 
     // Trigger notification
-    notificationService.handleTaskUpdated(taskId, userId, oldTaskInfo);
+    pmNotificationAdapter.handleTaskUpdated(taskId, userId, oldTaskInfo);
 
     // Trigger automation rules in background if status changed
     if (data.statusId && data.statusId !== existingTask.statusId) {

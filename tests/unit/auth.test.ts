@@ -11,7 +11,15 @@ const { mocks } = vi.hoisted(() => {
       findMany: vi.fn(),
       update: vi.fn(),
     },
+    organizationInvitation: {
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+    },
     member: {
+      create: vi.fn(),
+    },
+    userOrganization: {
       create: vi.fn(),
     },
     role: {
@@ -158,7 +166,7 @@ describe("auth.ts configuration", () => {
   describe("databaseHooks", () => {
     describe("user.create.before", () => {
       it("should set emailVerified true if pending invitation exists", async () => {
-        mocks.mockPrisma.invitation.findFirst.mockResolvedValueOnce({
+        mocks.mockPrisma.organizationInvitation.findFirst.mockResolvedValueOnce({
           id: "inv-1",
         });
         const res = await config.databaseHooks.user.create.before({
@@ -167,7 +175,7 @@ describe("auth.ts configuration", () => {
         expect(res.data.emailVerified).toBe(true);
       });
       it("should return user if no pending invitation", async () => {
-        mocks.mockPrisma.invitation.findFirst.mockResolvedValueOnce(null);
+        mocks.mockPrisma.organizationInvitation.findFirst.mockResolvedValueOnce(null);
         const res = await config.databaseHooks.user.create.before({
           email: "test@test.com",
         });
@@ -183,10 +191,10 @@ describe("auth.ts configuration", () => {
           emailVerified: true,
           firstName: "John",
         };
-        mocks.mockPrisma.invitation.findMany.mockResolvedValueOnce([
+        mocks.mockPrisma.organizationInvitation.findMany.mockResolvedValueOnce([
           {
             id: "inv1",
-            organizationId: "org1",
+            orgId: "org1",
             role: "admin",
             projectIds: ["p1"],
           },
@@ -204,14 +212,14 @@ describe("auth.ts configuration", () => {
         });
         expect(mocks.mockMailQueue).toHaveBeenCalled();
 
-        expect(mocks.mockPrisma.member.create).toHaveBeenCalled();
+        expect(mocks.mockPrisma.userOrganization.create).toHaveBeenCalled();
         expect(
           mocks.mockPrisma.userRoleAssignment.create,
         ).toHaveBeenCalledTimes(2);
         expect(mocks.mockPrisma.projectMember.create).toHaveBeenCalled();
-        expect(mocks.mockPrisma.invitation.update).toHaveBeenCalledWith({
+        expect(mocks.mockPrisma.organizationInvitation.update).toHaveBeenCalledWith({
           where: { id: "inv1" },
-          data: { status: "accepted" },
+          data: { status: "ACCEPTED" },
         });
       });
 
