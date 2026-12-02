@@ -104,6 +104,7 @@ vi.mock("better-auth/adapters/prisma", () => ({
 }));
 vi.mock("better-auth/plugins", () => ({
   admin: vi.fn(),
+  bearer: vi.fn(),
   lastLoginMethod: vi.fn(),
   organization: vi.fn((config) => config),
   twoFactor: vi.fn(),

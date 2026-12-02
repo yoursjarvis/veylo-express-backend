@@ -768,18 +768,53 @@ export const rbacRepository = {
     userId: string,
     organizationId: string,
   ): Promise<boolean> {
+    let resolvedOrgId = organizationId;
+    let org = await prisma.organization?.findUnique?.({
+      where: { id: organizationId },
+      select: { ownerId: true },
+    }).catch(() => null);
+
+    if (!org) {
+      const found = await prisma.organization?.findFirst?.({
+        where: {
+          deletedAt: null,
+          slug: organizationId,
+        },
+        select: { id: true, ownerId: true },
+      }).catch(() => null);
+      if (found) {
+        resolvedOrgId = found.id;
+        org = { ownerId: found.ownerId };
+      }
+    }
+
+    if (org && org.ownerId === userId) {
+      return true;
+    }
+
+    const orgId = resolvedOrgId;
+
     const ownerAssignment = await prisma.userRoleAssignment?.findFirst({
       where: {
         userId,
         scopeType: "ORGANIZATION",
-        scopeId: organizationId,
+        scopeId: orgId,
         role: {
-          name: "owner",
+          name: { in: ["owner", "Owner", "OWNER"] },
           deletedAt: null,
         },
       },
     });
-    return !!ownerAssignment;
+    if (ownerAssignment) return true;
+
+    const userOrg = await prisma.userOrganization?.findFirst({
+      where: {
+        userId,
+        organizationId: orgId,
+        role: { in: ["owner", "Owner", "OWNER"] },
+      },
+    });
+    return !!userOrg;
   },
 };
 

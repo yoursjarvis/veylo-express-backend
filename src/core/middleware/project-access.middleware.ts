@@ -40,21 +40,44 @@ export type WorkspaceAdminContext = OrgAdminContext;
 export async function resolveSession(
   req: Request,
 ): Promise<{ activeOrgId: string; userId: string }> {
-  const session = await auth.api.getSession({
-    headers: betterAuthHeaders(req),
-  });
+  const { resolveTenantOrgId } = await import("@/core/middleware/rbac.middleware");
 
-  if (!session?.user) {
+  let sessionUser = req.auth?.user;
+  let sessionData = req.auth?.session;
+
+  if (!sessionUser || !sessionData) {
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    }).catch(() => null);
+
+    if (session?.user && session?.session) {
+      sessionUser = session.user as any;
+      sessionData = session.session as any;
+    }
+  }
+
+  if (!sessionUser || !sessionData) {
     throw new UnauthorizedException();
   }
 
-  const activeOrgId = (session.session as Record<string, unknown>)
-    .activeOrganizationId as string | undefined;
+  const userId = String(sessionUser.id);
+  const paramOrg = req.params?.orgSlug || req.params?.orgId || req.params?.organizationId;
+  let activeOrgId = (sessionData as Record<string, unknown>)?.activeOrganizationId as string | undefined;
+
+  activeOrgId = await resolveTenantOrgId(req, (paramOrg || activeOrgId) as string | undefined, userId);
+
+  if (activeOrgId && sessionData.id) {
+    void prisma.session?.update?.({
+      where: { id: String(sessionData.id) },
+      data: { activeOrganizationId: activeOrgId },
+    })?.catch?.(() => {});
+  }
+
   if (!activeOrgId) {
     throw new BadRequestException("No active organization found");
   }
 
-  return { activeOrgId, userId: session.user.id };
+  return { activeOrgId, userId };
 }
 
 /**

@@ -47,33 +47,66 @@ app.use(
     origin: (origin, callback) => {
       const allowed = config("app.origins");
       if (allowed.includes("*")) return callback(null, true);
-      if (!origin) return callback(null, true); // non-browser clients
+      if (!origin) return callback(null, true); // non-browser clients / server-side
 
       if (allowed.includes(origin)) return callback(null, true);
 
       try {
         const originUrl = new URL(origin);
+        const originHost = originUrl.hostname;
+
+        // Allow any multi-level subdomains of veylo.com, veylo.local, veylo.test, or localhost
+        if (
+          originHost === "veylo.com" ||
+          originHost.endsWith(".veylo.com") ||
+          originHost === "veylo.local" ||
+          originHost.endsWith(".veylo.local") ||
+          originHost === "veylo.test" ||
+          originHost.endsWith(".veylo.test") ||
+          originHost === "localhost" ||
+          originHost.endsWith(".localhost") ||
+          originHost === "127.0.0.1"
+        ) {
+          return callback(null, true);
+        }
+
         for (const allowedStr of allowed) {
           if (allowedStr === "*") continue;
-          const allowedUrl = new URL(allowedStr);
-          if (
-            originUrl.protocol === allowedUrl.protocol &&
-            originUrl.port === allowedUrl.port &&
-            (originUrl.hostname === allowedUrl.hostname ||
-              originUrl.hostname.endsWith(`.${allowedUrl.hostname}`))
-          ) {
-            return callback(null, true);
+          const cleanStr = allowedStr
+            .replace("://*", "://")
+            .replace("://.*", "://");
+          try {
+            const allowedUrl = new URL(cleanStr);
+            if (
+              originUrl.protocol === allowedUrl.protocol &&
+              originUrl.port === allowedUrl.port &&
+              (originHost === allowedUrl.hostname ||
+                originHost.endsWith(`.${allowedUrl.hostname}`))
+            ) {
+              return callback(null, true);
+            }
+          } catch {
+            // Ignore invalid allowed URL format
           }
         }
       } catch (_e) {
-        // Ignore invalid URLs
+        // Ignore invalid request origin
       }
 
       return callback(null, false);
     },
     credentials: config("cors.credentials"),
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Request-Id",
+      "X-Tenant-Slug",
+      "x-tenant-slug",
+      "x-permissions-version",
+      "x-requested-with",
+    ],
+    exposedHeaders: ["x-permissions-version", "x-tenant-slug"],
   }),
 );
 
@@ -98,6 +131,53 @@ app.use(
 
 // BullMQ Admin Dashboard
 app.use("/admin/queues", bullBoardAdapter.getRouter());
+
+// Normalize session token and headers for all downstream handlers (routes & better-auth)
+app.use((req, _res, next) => {
+  if (!req.headers.authorization) {
+    const customToken = req.headers["x-session-token"] as string | undefined;
+    const queryToken = typeof req.query?.token === "string" ? req.query.token : undefined;
+    let cookieToken: string | undefined;
+    if (req.headers.cookie) {
+      const match = req.headers.cookie.match(/(?:__Secure-)?better-auth\.session_token=([^;]+)/);
+      if (match && match[1]) {
+        let val = match[1].trim();
+        if (val.startsWith('"') && val.endsWith('"')) {
+          val = val.slice(1, -1);
+        }
+        if (val.startsWith("s%3A") || val.startsWith("s:")) {
+          val = val.replace(/^s%3A|^s:/, "");
+        }
+        try {
+          val = decodeURIComponent(val);
+        } catch {}
+        cookieToken = val.split(".")[0];
+      }
+    }
+    const token = customToken || queryToken || cookieToken;
+    if (token && typeof token === "string" && token.trim()) {
+      req.headers.authorization = `Bearer ${token.trim()}`;
+    }
+  }
+
+  const cookieHeader = req.headers.cookie;
+  if (cookieHeader && typeof cookieHeader === "string") {
+    const hasSecure = cookieHeader.includes("__Secure-better-auth.session_token=");
+    const hasNormal = cookieHeader.includes("better-auth.session_token=");
+    if (hasNormal && !hasSecure) {
+      const match = cookieHeader.match(/better-auth\.session_token=([^;]+)/);
+      if (match) {
+        req.headers.cookie += `; __Secure-better-auth.session_token=${match[1]}`;
+      }
+    } else if (hasSecure && !hasNormal) {
+      const match = cookieHeader.match(/__Secure-better-auth\.session_token=([^;]+)/);
+      if (match) {
+        req.headers.cookie += `; better-auth.session_token=${match[1]}`;
+      }
+    }
+  }
+  next();
+});
 
 // Main API Routes
 app.use(routes);

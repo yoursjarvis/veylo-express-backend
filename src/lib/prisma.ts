@@ -15,17 +15,29 @@ const globalForPrisma = global as unknown as {
   prisma: PrismaClient;
 };
 
-const basePrisma =
+const rawBasePrisma =
   globalForPrisma.prisma ||
   new PrismaClient({
     adapter,
   });
 
-const prisma = basePrisma
+const basePrisma = new Proxy(rawBasePrisma, {
+  get(target: any, prop: string | symbol, receiver: any) {
+    if (prop === "member") {
+      return target.userOrganization;
+    }
+    if (prop === "invitation") {
+      return target.organizationInvitation;
+    }
+    return Reflect.get(target, prop, receiver);
+  },
+});
+
+const prisma = (basePrisma as PrismaClient)
   .$extends(softDeleteExtension)
   .$extends(auditLogExtension);
 
-if (config("app.env") !== "production") globalForPrisma.prisma = basePrisma;
+if (config("app.env") !== "production") globalForPrisma.prisma = rawBasePrisma;
 
 export { basePrisma };
 export default prisma;

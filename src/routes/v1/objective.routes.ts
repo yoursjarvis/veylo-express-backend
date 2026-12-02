@@ -1,20 +1,10 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { objectiveController } from "@/modules/pm/controllers/objective.controller";
 
 export const objectiveRoutes = Router();
-
-const extractContext = (req: Request) => ({
-  organizationId: req.params.organizationId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-});
 
 objectiveRoutes.get(
   "/organizations/:organizationId/objectives",

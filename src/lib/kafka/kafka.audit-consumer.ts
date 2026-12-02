@@ -37,13 +37,12 @@ class AuditLogKafkaConsumer {
     const groupId = config("kafka.auditLogGroupId");
 
     try {
-      this.consumer = this.kafka.consumer({ kafkaJS: { groupId } });
+      this.consumer = this.kafka.consumer({ kafkaJS: { groupId, fromBeginning: false } });
       await this.consumer.connect();
 
       await this.consumer.subscribe({
         topics: [KAFKA_TOPICS.AUDIT_LOGS],
-        fromBeginning: false,
-      } as any);
+      });
 
       await this.consumer.run({
         eachMessage: async ({ topic, partition, message }) => {

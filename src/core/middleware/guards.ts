@@ -8,7 +8,7 @@ export const requireOrgAdmin = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const userId = req.user?.id;
+    const userId = req.auth?.user?.id || req.user?.id;
     const { orgSlug } = req.params as { orgSlug?: string };
 
     if (!userId || !orgSlug) {
@@ -16,15 +16,35 @@ export const requireOrgAdmin = async (
       return;
     }
 
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orgSlug);
+    const org = await prisma.organization.findFirst({
+      where: {
+        deletedAt: null,
+        OR: [
+          ...(isUuid ? [{ id: orgSlug }] : []),
+          { slug: orgSlug },
+        ],
+      },
+      select: { id: true, ownerId: true },
+    });
+
+    const userIdStr = String(userId);
+
+    if (org && org.ownerId === userIdStr) {
+      next();
+      return;
+    }
+
     const userOrg = await prisma.userOrganization.findFirst({
       where: {
-        userId,
-        organization: { slug: orgSlug },
+        userId: userIdStr,
+        organizationId: org ? org.id : undefined,
+        organization: !org ? { slug: orgSlug } : undefined,
         status: "ACTIVE",
       },
     });
 
-    if (!userOrg || userOrg.role !== "ORG_ADMIN") {
+    if (!userOrg || (userOrg.role !== "ORG_ADMIN" && userOrg.role !== "owner" && userOrg.role !== "admin")) {
       res.status(403).json({ error: "Access denied: Org Admin privileges required" });
       return;
     }

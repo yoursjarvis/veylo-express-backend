@@ -8,6 +8,7 @@ import {
   type AuditLogFilters,
 } from "@/modules/admin/services/audit-log.service";
 import { rbacService } from "@/modules/admin/services/rbac.service";
+import { resolveTenantOrgId } from "@/core/middleware/rbac.middleware";
 import { ForbiddenException, UnauthorizedException } from "@/utils/app-error";
 import { ok } from "@/utils/http-response";
 
@@ -88,7 +89,11 @@ export const auditLogController = {
     }
 
     const organizationId = req.params.id as string;
-    const activeOrgId = session.session.activeOrganizationId;
+    let activeOrgId = session.session.activeOrganizationId;
+
+    if (!activeOrgId) {
+      activeOrgId = await resolveTenantOrgId(req, undefined, session.user.id);
+    }
 
     if (!activeOrgId) {
       throw new ForbiddenException("No active organization found in session.");
@@ -137,7 +142,10 @@ export const auditLogController = {
       throw new UnauthorizedException();
     }
 
-    const activeOrgId = session.session.activeOrganizationId;
+    let activeOrgId = session.session.activeOrganizationId;
+    if (!activeOrgId) {
+      activeOrgId = await resolveTenantOrgId(req, undefined, session.user.id);
+    }
     if (!activeOrgId) {
       throw new ForbiddenException("No active organization found in session.");
     }
@@ -206,7 +214,10 @@ export const auditLogController = {
       throw new UnauthorizedException();
     }
 
-    const activeOrgId = session.session.activeOrganizationId;
+    let activeOrgId = session.session.activeOrganizationId;
+    if (!activeOrgId) {
+      activeOrgId = await resolveTenantOrgId(req, undefined, session.user.id);
+    }
     if (!activeOrgId) {
       throw new ForbiddenException("No active organization found in session.");
     }

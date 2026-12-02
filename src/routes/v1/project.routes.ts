@@ -1,21 +1,11 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { upload } from "@/core/middleware/upload.middleware";
 import { projectController } from "@/modules/pm/controllers/project.controller";
 
 export const projectRoutes = Router();
-
-const extractContext = (req: Request) => ({
-  organizationId: req.params.organizationId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-});
 
 // Projects management
 projectRoutes.post(

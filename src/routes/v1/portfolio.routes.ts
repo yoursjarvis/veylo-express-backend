@@ -1,20 +1,10 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { portfolioController } from "@/modules/pm/controllers/portfolio.controller";
 
 export const portfolioRoutes = Router();
-
-const extractContext = (req: Request) => ({
-  organizationId: req.params.organizationId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-});
 
 portfolioRoutes.get(
   "/organizations/:organizationId/portfolios",

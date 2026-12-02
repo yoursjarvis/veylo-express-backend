@@ -70,11 +70,11 @@ class KafkaClient {
 
     const groupId = config("kafka.groupId");
     try {
-      this.consumer = this.kafka.consumer({ kafkaJS: { groupId } });
+      this.consumer = this.kafka.consumer({ kafkaJS: { groupId, fromBeginning: false } });
       await this.consumer.connect();
 
       const topics = Array.from(this.consumerCallbacks.keys());
-      await this.consumer.subscribe({ topics, fromBeginning: false } as any);
+      await this.consumer.subscribe({ topics });
       for (const topic of topics) {
         logger.info({ topic }, "Subscribed to Kafka topic");
       }

@@ -50,4 +50,31 @@ export const orgController = {
       data: { id: deleted.id, deletedAt: deleted.deletedAt },
     });
   }),
+
+  validateSlugPublic: asyncHandler(async (req: Request, res: Response) => {
+    const slug = req.params.slug as string;
+    if (!slug) {
+      return res.status(400).json({ valid: false, message: "Slug is required" });
+    }
+
+    const isValid = await orgService.validateSlugPublic(slug);
+    return res.status(200).json({ valid: isValid });
+  }),
+
+  getMyOrganizations: asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.auth?.user?.id;
+    if (!userId) {
+      const session = await auth.api.getSession({
+        headers: betterAuthHeaders(req),
+      });
+      if (!session?.user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const orgs = await orgService.getUserOrganizations(String(session.user.id));
+      return res.status(200).json({ data: orgs });
+    }
+
+    const orgs = await orgService.getUserOrganizations(String(userId));
+    return res.status(200).json({ data: orgs });
+  }),
 };

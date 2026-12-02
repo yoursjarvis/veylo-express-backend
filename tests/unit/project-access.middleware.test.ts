@@ -22,6 +22,13 @@ const { getSessionMock, prismaMock, betterAuthHeadersMock } = vi.hoisted(
         findUnique: vi.fn(),
         findUniqueWithTrashed: vi.fn(),
       },
+      organization: {
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
+      },
+      session: {
+        update: vi.fn(),
+      },
     },
     betterAuthHeadersMock: vi.fn().mockReturnValue(new Headers()),
   }),

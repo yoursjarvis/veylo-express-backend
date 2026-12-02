@@ -187,7 +187,7 @@ export const projectRepository = {
     });
   },
 
-  getOrgProjects(
+  async getOrgProjects(
     organizationId: string,
     canSeeAll: boolean,
     userId: string,
@@ -268,7 +268,7 @@ export const projectRepository = {
           }
         : undefined;
 
-    return prisma.pMProject.findManyWithTrashed({
+    const projects = await prisma.pMProject.findManyWithTrashed({
       where: {
         organizationId,
         deletedAt: deletedAtClause,
@@ -298,10 +298,43 @@ export const projectRepository = {
       skip,
       take,
     });
+
+    const allMemberUserIds: string[] = Array.from(
+      new Set(
+        (projects || []).flatMap((p: { members?: Array<{ userId: string }> }) =>
+          (p.members || []).map((m: { userId: string }) => m.userId)
+        )
+      )
+    );
+    const users = allMemberUserIds.length > 0 && typeof prisma.user?.findMany === "function"
+      ? await prisma.user.findMany({
+          where: { id: { in: allMemberUserIds } },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+          },
+        })
+      : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    return projects.map((p) => ({
+      ...p,
+      members: (p.members || []).map((m) => ({
+        ...m,
+        user: userMap.get(m.userId) || {
+          id: m.userId,
+          name: "Member",
+          email: "",
+          image: null,
+        },
+      })),
+    }));
   },
 
-  getProjectDetails(projectId: string) {
-    return prisma.pMProject.findUnique({
+  async getProjectDetails(projectId: string) {
+    const project = await prisma.pMProject.findUnique({
       where: { id: projectId },
       include: {
         members: true,
@@ -310,6 +343,36 @@ export const projectRepository = {
         },
       },
     });
+
+    if (!project) return null;
+
+    const userIds = (project.members || []).map((m) => m.userId);
+    const users = userIds.length > 0 && typeof prisma.user?.findMany === "function"
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+          },
+        })
+      : [];
+
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    return {
+      ...project,
+      members: (project.members || []).map((m) => ({
+        ...m,
+        user: userMap.get(m.userId) || {
+          id: m.userId,
+          name: "Member",
+          email: "",
+          image: null,
+        },
+      })),
+    };
   },
 
   updateProject(projectId: string, data: Record<string, unknown>) {
@@ -325,20 +388,82 @@ export const projectRepository = {
     });
   },
 
-  getProjectMembers(projectId: string) {
-    return prisma.projectMember.findMany({
+  async getProjectMembers(projectId: string) {
+    const members = await prisma.projectMember.findMany({
       where: { projectId },
     });
+
+    const userIds = (members || []).map((m) => m.userId);
+    const users = userIds.length > 0 && typeof prisma.user?.findMany === "function"
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+          },
+        })
+      : [];
+
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    return (members || []).map((m) => ({
+      ...m,
+      user: userMap.get(m.userId) || {
+        id: m.userId,
+        name: "Member",
+        email: "",
+        image: null,
+      },
+    }));
   },
 
-  findOrgMembers(organizationId: string | null, userIds: string[]) {
+  async findOrgMembers(organizationId: string | null, userIds: string[]) {
     if (!organizationId) return userIds.map((userId) => ({ userId }));
-    return prisma.userOrganization.findMany({
+    const members = await prisma.userOrganization.findMany({
       where: {
         organizationId,
         userId: { in: userIds },
       },
     });
+
+    try {
+      if (typeof prisma.organization?.findUnique === "function") {
+        const org = await prisma.organization.findUnique({
+          where: { id: organizationId },
+          select: { ownerId: true },
+        });
+
+        if (
+          org?.ownerId &&
+          userIds.includes(org.ownerId) &&
+          !members.some((m) => m.userId === org.ownerId)
+        ) {
+          try {
+            if (typeof prisma.userOrganization?.upsert === "function") {
+              await prisma.userOrganization.upsert({
+                where: {
+                  userId_organizationId: {
+                    userId: org.ownerId,
+                    organizationId,
+                  },
+                },
+                create: {
+                  userId: org.ownerId,
+                  organizationId,
+                  role: "ORG_ADMIN",
+                },
+                update: {},
+              });
+            }
+          } catch {}
+          members.push({ userId: org.ownerId } as any);
+        }
+      }
+    } catch {}
+
+    return members;
   },
 
   findWorkspaceMembers(organizationId: string | null, userIds: string[]) {

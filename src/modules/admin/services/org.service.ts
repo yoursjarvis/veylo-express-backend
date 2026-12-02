@@ -1,6 +1,7 @@
 import { mediaService } from "@/core/media/media.service";
 import { logger } from "@/lib/logger";
 import { redis } from "@/lib/redis";
+import prisma from "@/lib/prisma";
 import { kafkaClient } from "@/lib/kafka/kafka.client";
 import { KAFKA_TOPICS } from "@/lib/kafka/kafka.topics";
 import { orgRepository } from "@/modules/admin/repositories/org.repository";
@@ -75,16 +76,17 @@ export const orgService = {
       }
     }
 
-    // 5. Invalidate Redis session cache to force reload from PostgreSQL on the next request
+    // 5. Invalidate Redis session cache and populate org slug cache
     try {
       await Promise.all([
         redis.del(session.token),
         redis.del(`active-sessions-${userId}`),
+        redis.set(`org_slug_valid:${data.slug.toLowerCase().trim()}`, "true", "EX", 3600),
       ]);
     } catch (redisError) {
       logger.error(
         { redisError },
-        "Failed to invalidate Redis session cache during org setup",
+        "Failed to update Redis cache during org setup",
       );
     }
 
@@ -111,7 +113,16 @@ export const orgService = {
     // 3. Soft-delete the organization record
     const deleted = await orgRepository.softDeleteOrganization(orgId);
 
-    // 4. Fire Kafka event — PM consumer will cascade soft-delete PM domain data
+    // 4. Update Redis org slug validation cache
+    if (org.slug) {
+      try {
+        await redis.set(`org_slug_valid:${org.slug.toLowerCase().trim()}`, "false", "EX", 3600);
+      } catch (redisError) {
+        logger.error({ redisError }, "Failed to update Redis cache during org deletion");
+      }
+    }
+
+    // 5. Fire Kafka event — PM consumer will cascade soft-delete PM domain data
     await kafkaClient.publish(KAFKA_TOPICS.ORGANIZATION_DELETED, {
       organizationId: orgId,
       deletedAt: deleted.deletedAt,
@@ -121,5 +132,54 @@ export const orgService = {
     logger.info({ orgId, requestingUserId }, "Organization soft-deleted and Kafka event published");
 
     return deleted;
+  },
+
+  async validateSlugPublic(slug: string): Promise<boolean> {
+    const normalizedSlug = slug.toLowerCase().trim();
+    const cacheKey = `org_slug_valid:${normalizedSlug}`;
+
+    try {
+      const cached = await redis.get(cacheKey);
+      if (cached !== null) {
+        return cached === "true";
+      }
+    } catch (error) {
+      logger.warn({ error, slug: normalizedSlug }, "Redis lookup failed for validateSlugPublic, falling back to DB");
+    }
+
+    const org = await orgRepository.findOrgBySlug(normalizedSlug);
+    const isValid = !!(org && !org.deletedAt);
+
+    try {
+      await redis.set(cacheKey, isValid ? "true" : "false", "EX", 3600);
+    } catch (error) {
+      logger.warn({ error, slug: normalizedSlug }, "Failed to cache validateSlugPublic in Redis");
+    }
+
+    return isValid;
+  },
+
+  async getUserOrganizations(userId: string) {
+    return prisma.organization.findMany({
+      where: {
+        deletedAt: null,
+        OR: [
+          { ownerId: userId },
+          { userOrgs: { some: { userId } } },
+          { userRoleAssignments: { some: { userId } } },
+        ],
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        logo: true,
+        ownerId: true,
+        createdAt: true,
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
   },
 };

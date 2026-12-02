@@ -70,20 +70,26 @@ export const projectController = {
   ),
 
   getProjects: asyncHandler(async (req: Request, res: Response) => {
-    const organizationId = req.params.organizationId as string;
-
     let canSeeAll = false;
     let userId: string;
+    let activeOrgId: string;
 
     try {
-      const ctx = await verifyOrgAdmin(req, organizationId);
+      const ctx = await verifyOrgAdmin(
+        req,
+        req.params.organizationId as string,
+      );
       canSeeAll = true;
       userId = ctx.userId;
+      activeOrgId = ctx.activeOrgId;
     } catch {
       // Not an admin — fall back to member-only access
       const ctx = await resolveSession(req);
       userId = ctx.userId;
+      activeOrgId = ctx.activeOrgId;
     }
+
+    const targetOrgId = (req.params.organizationId as string) || activeOrgId;
 
     const {
       page,
@@ -114,7 +120,7 @@ export const projectController = {
     };
 
     const projects = await projectService.getProjects(
-      organizationId,
+      targetOrgId,
       canSeeAll,
       userId,
       filters,

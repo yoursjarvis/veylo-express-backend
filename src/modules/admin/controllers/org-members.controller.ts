@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth/auth";
 import { betterAuthHeaders } from "@/lib/auth/node-headers";
 import { logger } from "@/lib/logger";
 import { orgMembersService } from "@/modules/admin/services/org-members.service";
+import { resolveTenantOrgId } from "@/core/middleware/rbac.middleware";
 import {
   UnauthorizedException,
   BadRequestException,
@@ -13,20 +14,37 @@ import {
 import { ok } from "@/utils/http-response";
 
 async function getActiveOrgAndSession(req: Request) {
+  const sessionUser = req.auth?.user;
+  const sessionData = req.auth?.session;
+
+  if (sessionUser && sessionData) {
+    const userId = String(sessionUser.id);
+    const paramOrg = req.params?.orgSlug || req.params?.orgId || req.params?.organizationId;
+    let activeOrgId = (sessionData as unknown as { activeOrganizationId?: string })?.activeOrganizationId;
+    activeOrgId = await resolveTenantOrgId(req, (paramOrg || activeOrgId) as string | undefined, userId);
+    if (!activeOrgId) {
+      throw new BadRequestException("No active organization found");
+    }
+    return { activeOrgId, sessionUserId: userId };
+  }
+
   const session = await auth.api.getSession({
     headers: betterAuthHeaders(req),
-  });
+  }).catch(() => null);
 
   if (!session?.user) {
     throw new UnauthorizedException();
   }
 
-  const activeOrgId = session.session.activeOrganizationId;
+  const paramOrg = req.params?.orgSlug || req.params?.orgId || req.params?.organizationId;
+  let activeOrgId = session.session.activeOrganizationId;
+  activeOrgId = await resolveTenantOrgId(req, (paramOrg || activeOrgId) as string | undefined, session.user.id);
+  
   if (!activeOrgId) {
     throw new BadRequestException("No active organization found");
   }
 
-  return { activeOrgId, sessionUserId: session.user.id };
+  return { activeOrgId, sessionUserId: String(session.user.id) };
 }
 
 export const orgMembersController = {

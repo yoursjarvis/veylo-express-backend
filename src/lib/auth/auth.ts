@@ -2,6 +2,7 @@ import { betterAuth, type SecondaryStorage } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import {
   admin,
+  bearer,
   lastLoginMethod,
   organization,
   twoFactor,
@@ -14,26 +15,36 @@ import { redis } from "@/lib/redis";
 import { config } from "@/utils/config";
 
 function resolveTrustedOrigins(): string[] {
-  const origins = config("app.origins");
-  const trusted = [...origins];
+  const origins = config("app.origins") || [];
+  const trusted = new Set<string>(origins);
 
   for (const origin of origins) {
     try {
       const url = new URL(origin);
       // Add wildcard for subdomains (e.g., http://*.veylo.local:3000)
-      trusted.push(
+      trusted.add(
         `${url.protocol}//*.${url.hostname}${url.port ? `:${url.port}` : ""}`,
       );
+      trusted.add(`*.${url.hostname}`);
+      trusted.add(url.hostname);
     } catch {
       // ignore invalid origins
     }
   }
 
-  if (trusted.length === 0) {
-    trusted.push(new URL(config("app.url")).origin);
-  }
+  trusted.add("*.veylo.com");
+  trusted.add("*.veylo.local");
+  trusted.add("*.veylo.test");
+  trusted.add("*.localhost");
+  trusted.add("localhost");
+  trusted.add("127.0.0.1");
 
-  return trusted;
+  try {
+    const appUrl = config("app.url");
+    if (appUrl) trusted.add(new URL(appUrl).origin);
+  } catch {}
+
+  return Array.from(trusted);
 }
 
 function buildSecondaryStorage(): SecondaryStorage | undefined {
@@ -69,9 +80,11 @@ export const auth = betterAuth({
   }),
   secondaryStorage: buildSecondaryStorage(),
   advanced: {
-    useSecureCookies: config("app.env") === "production",
+    useSecureCookies:
+      config("app.env") === "production" ||
+      String(config("auth.betterAuth.url") || "").startsWith("https://"),
     crossSubDomainCookies: {
-      enabled: true,
+      enabled: Boolean(config("app.domain")),
       domain: config("app.domain"),
     },
     database: {
@@ -399,10 +412,22 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    bearer(),
     lastLoginMethod(),
     admin(),
     organization({
       creatorRole: "owner",
+      schema: {
+        member: {
+          modelName: "userOrganization",
+        },
+        invitation: {
+          modelName: "organizationInvitation",
+          fields: {
+            organizationId: "orgId",
+          },
+        },
+      },
       sendInvitationEmail: async (data) => {
         const organization = await prisma.organization.findUnique({
           where: { id: data.organization.id },

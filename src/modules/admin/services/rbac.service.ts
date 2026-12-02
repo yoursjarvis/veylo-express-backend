@@ -283,12 +283,24 @@ export const rbacService = {
       organizationId?: string;
       projectId?: string;
       taskId?: string;
+      sprintId?: string;
+      epicId?: string;
+      milestoneId?: string;
+      statusId?: string;
+      labelId?: string;
+      customFieldId?: string;
+      docId?: string;
+      portfolioId?: string;
+      objectiveId?: string;
+      workLogId?: string;
+      commentId?: string;
+      [key: string]: unknown;
     },
   ): Promise<boolean> {
     const { isCreator, scopes, resolvedTaskId } =
       await resolveContextAndCreator(userId, context);
 
-    // 1. Organization Creator Override: bypass all checks
+    // 1. Organization Creator / Owner Override: bypass all checks
     if (isCreator) {
       return true;
     }
@@ -329,7 +341,28 @@ export const rbacService = {
       userId,
       scopes,
     );
-    return allPermissions.includes(requiredPermission);
+    if (allPermissions.includes(requiredPermission)) {
+      return true;
+    }
+
+    // Check permission aliases (e.g., sprint:* maps to project:*, pm:project:* maps to project:*)
+    const permissionAliases: Record<string, string[]> = {
+      "sprint:create": ["project:update", "project:create", "pm:project:update", "pm:project:create"],
+      "sprint:update": ["project:update", "pm:project:update"],
+      "sprint:read": ["project:read", "pm:project:read"],
+      "sprint:delete": ["project:update", "project:delete", "pm:project:delete"],
+      "sprint:restore": ["project:update", "project:restore", "pm:project:restore"],
+      "sprint:force-delete": ["project:update", "project:force-delete", "pm:project:force-delete"],
+      "project:update": ["sprint:update", "pm:project:update"],
+      "project:read": ["sprint:read", "pm:project:read"],
+      "project:create": ["pm:project:create"],
+      "project:delete": ["pm:project:delete"],
+      "project:restore": ["pm:project:restore"],
+      "project:force-delete": ["pm:project:force-delete"],
+    };
+
+    const aliases = permissionAliases[requiredPermission] || [];
+    return aliases.some((alias) => allPermissions.includes(alias));
   },
 
   async getPermissionsForContext(
@@ -338,6 +371,18 @@ export const rbacService = {
       organizationId?: string;
       projectId?: string;
       taskId?: string;
+      sprintId?: string;
+      epicId?: string;
+      milestoneId?: string;
+      statusId?: string;
+      labelId?: string;
+      customFieldId?: string;
+      docId?: string;
+      portfolioId?: string;
+      objectiveId?: string;
+      workLogId?: string;
+      commentId?: string;
+      [key: string]: unknown;
     },
   ): Promise<string[]> {
     const { isCreator, scopes, resolvedTaskId, resolvedOrgId } =
@@ -394,13 +439,47 @@ async function resolveContextAndCreator(
     organizationId?: string;
     projectId?: string;
     taskId?: string;
+    sprintId?: string;
+    epicId?: string;
+    milestoneId?: string;
+    statusId?: string;
+    labelId?: string;
+    customFieldId?: string;
+    docId?: string;
+    portfolioId?: string;
+    objectiveId?: string;
+    workLogId?: string;
+    commentId?: string;
+    [key: string]: unknown;
   },
 ) {
   let resolvedOrgId = context.organizationId;
   let resolvedProjectId = context.projectId;
   let resolvedTaskId = context.taskId;
 
-  // 1. Resolve hierarchy upwards from taskId
+  // 1. Resolve hierarchy upwards from specific child entities
+  if (!resolvedTaskId && context.commentId) {
+    const comment = await prisma.comment?.findUnique({
+      where: { id: context.commentId },
+      select: { taskId: true, organizationId: true },
+    });
+    if (comment) {
+      resolvedTaskId = comment.taskId;
+      if (!resolvedOrgId) resolvedOrgId = comment.organizationId;
+    }
+  }
+
+  if (!resolvedTaskId && context.workLogId) {
+    const workLog = await prisma.workLog?.findUnique({
+      where: { id: context.workLogId },
+      select: { taskId: true, organizationId: true },
+    });
+    if (workLog) {
+      resolvedTaskId = workLog.taskId;
+      if (!resolvedOrgId) resolvedOrgId = workLog.organizationId;
+    }
+  }
+
   if (resolvedTaskId) {
     const task = await prisma.pMTask?.findUnique({
       where: { id: resolvedTaskId },
@@ -408,7 +487,91 @@ async function resolveContextAndCreator(
     });
     if (task) {
       resolvedProjectId = task.projectId;
-      resolvedOrgId = task.organizationId;
+      if (!resolvedOrgId) resolvedOrgId = task.organizationId;
+    }
+  }
+
+  if (!resolvedProjectId) {
+    if (context.sprintId) {
+      const sprint = await prisma.pMSprint?.findUnique({
+        where: { id: context.sprintId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (sprint) {
+        resolvedProjectId = sprint.projectId;
+        if (!resolvedOrgId) resolvedOrgId = sprint.organizationId;
+      }
+    } else if (context.epicId) {
+      const epic = await prisma.epic?.findUnique({
+        where: { id: context.epicId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (epic) {
+        resolvedProjectId = epic.projectId;
+        if (!resolvedOrgId) resolvedOrgId = epic.organizationId;
+      }
+    } else if (context.milestoneId) {
+      const milestone = await prisma.milestone?.findUnique({
+        where: { id: context.milestoneId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (milestone) {
+        resolvedProjectId = milestone.projectId;
+        if (!resolvedOrgId) resolvedOrgId = milestone.organizationId;
+      }
+    } else if (context.statusId) {
+      const status = await prisma.taskStatus?.findUnique({
+        where: { id: context.statusId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (status) {
+        resolvedProjectId = status.projectId;
+        if (!resolvedOrgId) resolvedOrgId = status.organizationId;
+      }
+    } else if (context.labelId) {
+      const label = await prisma.label?.findUnique({
+        where: { id: context.labelId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (label) {
+        resolvedProjectId = label.projectId;
+        if (!resolvedOrgId) resolvedOrgId = label.organizationId;
+      }
+    } else if (context.customFieldId) {
+      const cf = await prisma.customFieldDefinition?.findUnique({
+        where: { id: context.customFieldId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (cf) {
+        resolvedProjectId = cf.projectId;
+        if (!resolvedOrgId) resolvedOrgId = cf.organizationId;
+      }
+    } else if (context.docId) {
+      const doc = await prisma.projectDoc?.findUnique({
+        where: { id: context.docId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (doc) {
+        resolvedProjectId = doc.projectId;
+        if (!resolvedOrgId) resolvedOrgId = doc.organizationId;
+      }
+    } else if (context.objectiveId) {
+      const obj = await prisma.objective?.findUnique({
+        where: { id: context.objectiveId },
+        select: { projectId: true, organizationId: true },
+      });
+      if (obj) {
+        if (obj.projectId) resolvedProjectId = obj.projectId;
+        if (!resolvedOrgId) resolvedOrgId = obj.organizationId;
+      }
+    } else if (context.portfolioId) {
+      const portfolio = await prisma.portfolio?.findUnique({
+        where: { id: context.portfolioId },
+        select: { organizationId: true },
+      });
+      if (portfolio) {
+        if (!resolvedOrgId) resolvedOrgId = portfolio.organizationId;
+      }
     }
   }
 
@@ -423,15 +586,32 @@ async function resolveContextAndCreator(
     }
   }
 
-  // 3. Check if the user is the creator (ownerId) of the resolved organization
+  // 3. Check if the user is the creator / owner of the resolved organization
   let isCreator = false;
   if (resolvedOrgId) {
-    const org = await prisma.organization?.findUnique({
+    let org = await prisma.organization?.findUnique?.({
       where: { id: resolvedOrgId },
       select: { ownerId: true },
-    });
+    }).catch(() => null);
+
+    if (!org) {
+      const found = await prisma.organization?.findFirst?.({
+        where: {
+          deletedAt: null,
+          slug: resolvedOrgId,
+        },
+        select: { id: true, ownerId: true },
+      }).catch(() => null);
+      if (found) {
+        resolvedOrgId = found.id;
+        org = { ownerId: found.ownerId };
+      }
+    }
+
     if (org && org.ownerId === userId) {
       isCreator = true;
+    } else {
+      isCreator = await rbacRepository.isOrganizationOwner(userId, resolvedOrgId);
     }
   }
 

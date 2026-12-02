@@ -1,19 +1,9 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { rbacController } from "@/modules/admin/controllers/rbac.controller";
 
 const rbacRoutes = Router();
-
-const extractContext = (req: Request) => ({
-  organizationId: req.params.organizationId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-});
 
 // Retrieve all system permissions
 rbacRoutes.get(

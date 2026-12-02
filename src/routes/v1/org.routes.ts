@@ -1,6 +1,6 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { upload } from "@/core/middleware/upload.middleware";
 import { auditLogController } from "@/modules/admin/controllers/audit-log.controller";
@@ -9,15 +9,16 @@ import { orgController } from "@/modules/admin/controllers/org.controller";
 
 export const orgRoutes = Router();
 
-const extractContext = (req: Request) => ({
-  organizationId: req.params.organizationId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-});
+orgRoutes.get(
+  "/public/validate-slug/:slug",
+  orgController.validateSlugPublic,
+);
+
+orgRoutes.get(
+  "/my-orgs",
+  requireAuth,
+  orgController.getMyOrganizations,
+);
 
 orgRoutes.post(
   "/setup",
@@ -113,10 +114,24 @@ orgRoutes.post(
 );
 
 orgRoutes.get(
+  "/:orgSlug/members",
+  requireAuth,
+  requirePermission("member:read", extractContext),
+  orgMembersController.getMembers,
+);
+
+orgRoutes.get(
   "/members",
   requireAuth,
   requirePermission("member:read", extractContext),
   orgMembersController.getMembers,
+);
+
+orgRoutes.get(
+  "/:orgSlug/invitations",
+  requireAuth,
+  requirePermission("invitation:read", extractContext),
+  orgMembersController.getPendingInvitations,
 );
 
 orgRoutes.get(

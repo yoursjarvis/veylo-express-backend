@@ -107,6 +107,8 @@ export const prismaMock = {
   automationRule: standardMock(),
   portfolio: standardMock(),
   portfolioProject: standardMock(),
+  team: standardMock(),
+  teamMember: standardMock(),
   annotation: standardMock(),
   checklistTemplate: standardMock(),
   kpiLedgerEntry: {

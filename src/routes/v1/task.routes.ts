@@ -1,6 +1,6 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 
-import { requirePermission } from "@/core/middleware/rbac.middleware";
+import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { upload } from "@/core/middleware/upload.middleware";
 import { notificationController } from "@/modules/core/controllers/notification.controller";
@@ -16,16 +16,6 @@ import { taskController } from "@/modules/pm/controllers/task.controller";
 import { workLogController } from "@/modules/pm/controllers/worklog.controller";
 
 export const taskRoutes = Router();
-
-const extractContext = (req: Request) => ({
-  organizationId: req.params.organizationId || req.params.id,
-  projectId:
-    req.params.projectId ||
-    (req.baseUrl.includes("projects") ? req.params.id : undefined),
-  taskId:
-    req.params.taskId ||
-    (req.baseUrl.includes("tasks") ? req.params.id : undefined),
-});
 
 // --- TASK CRUD ---
 taskRoutes.post(
@@ -44,13 +34,11 @@ taskRoutes.get(
   "/tasks/:id",
   requireAuth,
   requirePermission("task:read", extractContext),
-  requirePermission("task:read", extractContext),
   taskController.getTask,
 );
 taskRoutes.patch(
   "/tasks/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
   requirePermission("task:update", extractContext),
   taskController.updateTask,
 );
@@ -58,13 +46,11 @@ taskRoutes.delete(
   "/tasks/:id",
   requireAuth,
   requirePermission("task:delete", extractContext),
-  requirePermission("task:delete", extractContext),
   taskController.deleteTask,
 );
 taskRoutes.post(
   "/tasks/:id/restore",
   requireAuth,
-  requirePermission("task:restore", extractContext),
   requirePermission("task:restore", extractContext),
   taskController.restoreTask,
 );
@@ -105,20 +91,17 @@ taskRoutes.get(
   "/sprints/:id",
   requireAuth,
   requirePermission("project:read", extractContext),
-  requirePermission("project:read", extractContext),
   sprintController.getSprint,
 );
 taskRoutes.patch(
   "/sprints/:id",
   requireAuth,
   requirePermission("project:update", extractContext),
-  requirePermission("project:update", extractContext),
   sprintController.updateSprint,
 );
 taskRoutes.delete(
   "/sprints/:id",
   requireAuth,
-  requirePermission("project:update", extractContext),
   requirePermission("project:update", extractContext),
   sprintController.deleteSprint,
 );
@@ -343,13 +326,11 @@ taskRoutes.get(
   "/epics/:id",
   requireAuth,
   requirePermission("project-epic:read", extractContext),
-  requirePermission("project-epic:read", extractContext),
   epicController.getEpic,
 );
 taskRoutes.patch(
   "/epics/:id",
   requireAuth,
-  requirePermission("project-epic:update", extractContext),
   requirePermission("project-epic:update", extractContext),
   epicController.updateEpic,
 );
@@ -357,13 +338,11 @@ taskRoutes.delete(
   "/epics/:id",
   requireAuth,
   requirePermission("project-epic:delete", extractContext),
-  requirePermission("project-epic:delete", extractContext),
   epicController.deleteEpic,
 );
 taskRoutes.post(
   "/epics/:id/restore",
   requireAuth,
-  requirePermission("project-epic:restore", extractContext),
   requirePermission("project-epic:restore", extractContext),
   epicController.restoreEpic,
 );
@@ -391,13 +370,11 @@ taskRoutes.patch(
   "/labels/:id",
   requireAuth,
   requirePermission("project-label:update", extractContext),
-  requirePermission("project-label:update", extractContext),
   labelController.updateLabel,
 );
 taskRoutes.delete(
   "/labels/:id",
   requireAuth,
-  requirePermission("project-label:delete", extractContext),
   requirePermission("project-label:delete", extractContext),
   labelController.deleteLabel,
 );

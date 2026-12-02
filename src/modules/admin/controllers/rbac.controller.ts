@@ -50,7 +50,44 @@ export const rbacController = {
     const { organizationId, projectId, taskId } = req.query;
 
     const context: Record<string, string> = {};
-    if (organizationId) context.organizationId = organizationId as string;
+    if (organizationId) {
+      context.organizationId = organizationId as string;
+    } else {
+      let resolvedOrgId = (session.session as Record<string, unknown>)
+        .activeOrganizationId as string | undefined;
+
+      if (!resolvedOrgId) {
+        const tenantSlug =
+          (req.headers["x-tenant-slug"] as string) ||
+          req.headers.host?.split(".")[0];
+        if (
+          tenantSlug &&
+          tenantSlug !== "localhost" &&
+          tenantSlug !== "app" &&
+          tenantSlug !== "veylo" &&
+          tenantSlug !== "127"
+        ) {
+          const org = await prisma.organization.findFirst({
+            where: { slug: tenantSlug, deletedAt: null },
+            select: { id: true },
+          });
+          if (org) resolvedOrgId = org.id;
+        }
+      }
+
+      if (!resolvedOrgId) {
+        const userOrg = await prisma.userOrganization.findFirst({
+          where: { userId: session.user.id },
+          select: { organizationId: true },
+        });
+        if (userOrg) resolvedOrgId = userOrg.organizationId;
+      }
+
+      if (resolvedOrgId) {
+        context.organizationId = resolvedOrgId;
+      }
+    }
+
     if (projectId) context.projectId = projectId as string;
     if (taskId) context.taskId = taskId as string;
 
