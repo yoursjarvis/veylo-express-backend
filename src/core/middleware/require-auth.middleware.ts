@@ -3,10 +3,10 @@ import type { NextFunction, Request, Response } from "express";
 import { auth } from "@/lib/auth/auth";
 import { betterAuthHeaders } from "@/lib/auth/node-headers";
 import { forwardSetCookie } from "@/lib/auth/set-cookie";
-import { redis } from "@/lib/redis";
 import prisma from "@/lib/prisma";
 import { authRepository } from "@/modules/auth/repositories/auth.repository";
 import { UnauthorizedException } from "@/utils/app-error";
+import { getUserPermissionsVersion } from "@/utils/permissions-cache";
 
 function extractSessionTokens(req: Request): string[] {
   const tokens = new Set<string>();
@@ -58,7 +58,9 @@ function extractSessionTokens(req: Request): string[] {
             const decoded = decodeURIComponent(val);
             tokens.add(decoded.split(".")[0]);
             tokens.add(decoded);
-          } catch {}
+          } catch {
+            // Malformed URI component; fall back to raw token
+          }
           tokens.add(val.split(".")[0]);
           tokens.add(val);
         }
@@ -75,11 +77,29 @@ export async function requireAuth(
   next: NextFunction,
 ): Promise<void> {
   try {
+    type AuthSessionUser = {
+      id: string;
+      email: string;
+      name: string;
+      role?: string | null;
+    };
+    type AuthSessionRecord = {
+      token?: string;
+    };
+
     const headers = betterAuthHeaders(req);
-    let result: { headers: Headers; response: { user: any; session: any } | null } = await auth.api.getSession({
-      headers,
-      returnHeaders: true,
-    }).catch(() => ({ headers: new Headers(), response: null }));
+    const result: {
+      headers: Headers;
+      response: { user: AuthSessionUser; session: AuthSessionRecord } | null;
+    } = (await auth.api
+      .getSession({
+        headers,
+        returnHeaders: true,
+      })
+      .catch(() => ({ headers: new Headers(), response: null }))) as {
+      headers: Headers;
+      response: { user: AuthSessionUser; session: AuthSessionRecord } | null;
+    };
 
     if (result.headers) {
       forwardSetCookie(res, result.headers);
@@ -105,8 +125,13 @@ export async function requireAuth(
         });
 
         if (dbSession && dbSession.user && !dbSession.user.deletedAt && dbSession.user.isActive) {
-          session = dbSession as any;
-          user = dbSession.user as any;
+          session = { token: dbSession.token };
+          user = {
+            id: dbSession.user.id,
+            email: dbSession.user.email,
+            name: dbSession.user.name,
+            role: dbSession.user.role,
+          };
           break;
         }
       }
@@ -124,16 +149,14 @@ export async function requireAuth(
       id: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role: user.role ?? undefined,
     };
 
     // Attach permissions version header for frontend cache invalidation
     try {
-      const version = await redis.get(
-        `user:permissions_version:${req.auth.user.id}`,
-      );
-      res.setHeader("x-permissions-version", version || "0");
-    } catch (e) {
+      const version = await getUserPermissionsVersion(String(req.auth.user.id));
+      res.setHeader("x-permissions-version", version);
+    } catch {
       // Ignore redis errors here so auth still works
     }
 

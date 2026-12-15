@@ -4,8 +4,12 @@ import { asyncHandler } from "@/core/middleware/async-handler.middleware";
 import {
   createRoleSchema,
   updateRoleSchema,
+  cloneRoleSchema,
   assignRoleSchema,
   updateRoleHierarchySchema,
+  upsertUserOverridesSchema,
+  updateOrgRbacPolicySchema,
+  updateUserModuleAccessSchema,
 } from "@/core/validators/rbac.validator";
 import prisma from "@/lib/prisma";
 import { rbacRepository } from "@/modules/admin/repositories/rbac.repository";
@@ -275,6 +279,7 @@ export const rbacController = {
       validatedData.permissionIds,
       validatedData.bypassPermissions,
       session.user.id,
+      validatedData.description,
     );
 
     if (roleRecord.organizationId) {
@@ -387,7 +392,10 @@ export const rbacController = {
       });
     }
 
-    const assignment = await rbacService.assignRole(validatedData);
+    const assignment = await rbacService.assignRole(
+      validatedData,
+      session.user.id,
+    );
 
     const { organizationId } = await resolveScopeContext(
       validatedData.scopeType,
@@ -528,5 +536,317 @@ export const rbacController = {
       scopeId as string | undefined,
     );
     return res.status(200).json({ data: assignments });
+  }),
+
+  cloneRole: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { roleId } = req.params;
+    const validated = cloneRoleSchema.parse(req.body);
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "role:create",
+      { organizationId: validated.organizationId },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({
+        message: "Forbidden: You do not have permission to create roles.",
+      });
+    }
+
+    const cloned = await rbacService.cloneRole(
+      roleId as string,
+      validated.name,
+      validated.organizationId,
+      session.user.id,
+    );
+    return res
+      .status(201)
+      .json({ message: "Role cloned successfully", data: cloned });
+  }),
+
+  resetRoleToDefault: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { roleId } = req.params;
+    const roleRecord = await rbacRepository.getRoleById(roleId as string);
+    if (!roleRecord) {
+      return res.status(404).json({ message: "Role not found" });
+    }
+
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "role:update",
+      { organizationId: roleRecord.organizationId || undefined },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({
+        message: "Forbidden: You do not have permission to update roles.",
+      });
+    }
+
+    const reset = await rbacService.resetRoleToDefault(
+      roleId as string,
+      session.user.id,
+    );
+    return res
+      .status(200)
+      .json({ message: "Role reset to default", data: reset });
+  }),
+
+  getUserOverrides: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { userId, organizationId, scopeType, scopeId } = req.query;
+    if (!userId || !organizationId) {
+      return res
+        .status(400)
+        .json({ message: "userId and organizationId are required" });
+    }
+
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "role:read",
+      { organizationId: organizationId as string },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({
+        message: "Forbidden: You do not have permission to view overrides.",
+      });
+    }
+
+    const overrides = await rbacService.getUserOverrides(
+      userId as string,
+      organizationId as string,
+      scopeType as string | undefined,
+      scopeId as string | undefined,
+    );
+    return res.status(200).json({ data: overrides });
+  }),
+
+  upsertUserOverrides: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const validated = upsertUserOverridesSchema.parse(req.body);
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "role:assign",
+      {
+        organizationId: validated.organizationId,
+        ...(validated.scopeType === "PROJECT"
+          ? { projectId: validated.scopeId }
+          : {}),
+      },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({
+        message:
+          "Forbidden: You do not have permission to manage user overrides.",
+      });
+    }
+
+    const result = await rbacService.upsertUserOverrides(validated);
+
+    await auditLogService.log({
+      organizationId: validated.organizationId,
+      userId: session.user.id,
+      action: "UPDATE_USER_OVERRIDES",
+      entityType: "USER_PERMISSION_OVERRIDE",
+      entityId: validated.userId,
+      description: `User "${session.user.name}" updated permission overrides in ${validated.scopeType.toLowerCase()} scope.`,
+      metadata: validated,
+      req,
+    });
+
+    return res
+      .status(200)
+      .json({ message: "User overrides updated", data: result });
+  }),
+
+  getEffectivePermissionsBreakdown: asyncHandler(
+    async (req: Request, res: Response) => {
+      const { auth } = await import("@/lib/auth/auth");
+      const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+      const session = await auth.api.getSession({
+        headers: betterAuthHeaders(req),
+      });
+      if (!session?.user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { userId, organizationId, projectId } = req.query;
+      if (!userId || !organizationId) {
+        return res
+          .status(400)
+          .json({ message: "userId and organizationId are required" });
+      }
+
+      const isAllowed = await rbacService.authorize(
+        session.user.id,
+        "role:read",
+        { organizationId: organizationId as string },
+      );
+      if (!isAllowed) {
+        return res.status(403).json({
+          message:
+            "Forbidden: You do not have permission to view effective permissions.",
+        });
+      }
+
+      const breakdown = await rbacService.getEffectivePermissionsBreakdown(
+        userId as string,
+        organizationId as string,
+        projectId as string | undefined,
+      );
+      return res.status(200).json({ data: breakdown });
+    },
+  ),
+
+  getOrgRbacPolicy: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { orgId } = req.params;
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "role:read",
+      { organizationId: orgId as string },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const policy = await rbacService.getOrgRbacPolicy(orgId as string);
+    return res.status(200).json({ data: policy });
+  }),
+
+  updateOrgRbacPolicy: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { orgId } = req.params;
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "role:update",
+      { organizationId: orgId as string },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const validated = updateOrgRbacPolicySchema.parse(req.body);
+    const updated = await rbacService.updateOrgRbacPolicy(
+      orgId as string,
+      validated.allowAssigneeTaskUpdate,
+    );
+    return res.status(200).json({ data: updated });
+  }),
+
+  getUserModuleAccess: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { orgId, userId } = req.params;
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "member:read",
+      { organizationId: orgId as string },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const access = await rbacService.getUserModuleAccess(
+      userId as string,
+      orgId as string,
+    );
+    return res.status(200).json({ data: access });
+  }),
+
+  updateUserModuleAccess: asyncHandler(async (req: Request, res: Response) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const { betterAuthHeaders } = await import("@/lib/auth/node-headers");
+    const session = await auth.api.getSession({
+      headers: betterAuthHeaders(req),
+    });
+    if (!session?.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { orgId, userId } = req.params;
+    const isAllowed = await rbacService.authorize(
+      session.user.id,
+      "member:update",
+      { organizationId: orgId as string },
+    );
+    if (!isAllowed) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const validated = updateUserModuleAccessSchema.parse(req.body);
+    const updated = await rbacService.updateUserModuleAccess(
+      userId as string,
+      orgId as string,
+      validated,
+    );
+
+    await auditLogService.log({
+      organizationId: orgId as string,
+      userId: session.user.id,
+      action: "UPDATE_USER_MODULE_ACCESS",
+      entityType: "USER_ORGANIZATION",
+      entityId: userId as string,
+      description: `User "${session.user.name}" updated app module access for member.`,
+      metadata: validated,
+      req,
+    });
+
+    return res.status(200).json({ data: updated });
   }),
 };

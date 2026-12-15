@@ -240,6 +240,7 @@ describe("rbacController", () => {
         ["550e8400-e29b-41d4-a716-446655440002"],
         undefined,
         "user-123",
+        undefined,
       );
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -282,12 +283,15 @@ describe("rbacController", () => {
 
       await (rbacController.assignRole as unknown)(req, res);
 
-      expect(mockRbacService.assignRole).toHaveBeenCalledWith({
-        userId: "550e8400-e29b-41d4-a716-446655440009",
-        roleIds: ["550e8400-e29b-41d4-a716-446655440002"],
-        scopeType: "ORGANIZATION",
-        scopeId: "550e8400-e29b-41d4-a716-446655440001",
-      });
+      expect(mockRbacService.assignRole).toHaveBeenCalledWith(
+        {
+          userId: "550e8400-e29b-41d4-a716-446655440009",
+          roleIds: ["550e8400-e29b-41d4-a716-446655440002"],
+          scopeType: "ORGANIZATION",
+          scopeId: "550e8400-e29b-41d4-a716-446655440001",
+        },
+        "user-123",
+      );
       expect(res.status).toHaveBeenCalledWith(201);
     });
   });

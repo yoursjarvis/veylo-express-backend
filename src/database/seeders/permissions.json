@@ -32,36 +32,12 @@
     "description": "Enable or purchase PM, HRMS, and Hiring modules"
   },
   {
-    "code": "admin:members:invite",
-    "domain": "admin",
-    "resource": "members",
-    "action": "invite",
-    "name": "Invite Members",
-    "description": "Invite new members to the organization"
-  },
-  {
-    "code": "admin:members:manage",
-    "domain": "admin",
-    "resource": "members",
-    "action": "manage",
-    "name": "Manage Members",
-    "description": "Manage user seats, ban/unban members, and role assignments"
-  },
-  {
     "code": "admin:teams:manage",
     "domain": "admin",
     "resource": "teams",
     "action": "manage",
     "name": "Manage Teams",
     "description": "Create and manage cross-functional teams"
-  },
-  {
-    "code": "admin:roles:manage",
-    "domain": "admin",
-    "resource": "roles",
-    "action": "manage",
-    "name": "Manage Roles & Permissions",
-    "description": "Configure RBAC roles and permissions"
   },
   {
     "code": "admin:audit-log:read",
@@ -79,7 +55,6 @@
     "name": "Export Audit Logs",
     "description": "Export organization audit logs to CSV"
   },
-
   {
     "code": "pm:project:create",
     "domain": "pm",
@@ -128,7 +103,6 @@
     "name": "Force Delete Projects",
     "description": "Permanently delete projects"
   },
-
   {
     "code": "pm:task:create",
     "domain": "pm",
@@ -185,7 +159,6 @@
     "name": "Comment on Tasks",
     "description": "Add comments to project tasks"
   },
-
   {
     "code": "pm:doc:read",
     "domain": "pm",
@@ -234,7 +207,6 @@
     "name": "Force Delete Project Documents",
     "description": "Permanently delete project documentation"
   },
-
   {
     "code": "pm:epic:read",
     "domain": "pm",
@@ -283,7 +255,6 @@
     "name": "Force Delete Epics",
     "description": "Permanently delete epics"
   },
-
   {
     "code": "pm:sprint:read",
     "domain": "pm",
@@ -332,7 +303,6 @@
     "name": "Force Delete Sprints",
     "description": "Permanently delete sprints"
   },
-
   {
     "code": "pm:milestone:read",
     "domain": "pm",
@@ -381,7 +351,6 @@
     "name": "Force Delete Milestones",
     "description": "Permanently delete milestones"
   },
-
   {
     "code": "pm:portfolio:read",
     "domain": "pm",
@@ -430,7 +399,6 @@
     "name": "Force Delete Portfolios",
     "description": "Permanently delete portfolios"
   },
-
   {
     "code": "pm:goal-okrs:read",
     "domain": "pm",
@@ -479,7 +447,6 @@
     "name": "Force Delete Goals & OKRs",
     "description": "Permanently delete objectives"
   },
-
   {
     "code": "hrms:employee:read",
     "domain": "hrms",
@@ -528,7 +495,6 @@
     "name": "Manage Payroll",
     "description": "Process payroll and salary structures"
   },
-
   {
     "code": "hiring:job:create",
     "domain": "hiring",
@@ -568,5 +534,749 @@
     "action": "schedule",
     "name": "Schedule Interviews",
     "description": "Schedule interviews with candidates"
+  },
+  {
+    "code": "pm:checklist-template:create",
+    "domain": "pm",
+    "resource": "checklist-template",
+    "action": "create",
+    "name": "Create Checklist Template",
+    "description": "Create checklist template"
+  },
+  {
+    "code": "pm:checklist-template:delete",
+    "domain": "pm",
+    "resource": "checklist-template",
+    "action": "delete",
+    "name": "Delete Checklist Template",
+    "description": "Delete checklist template"
+  },
+  {
+    "code": "pm:checklist-template:read",
+    "domain": "pm",
+    "resource": "checklist-template",
+    "action": "read",
+    "name": "Read Checklist Template",
+    "description": "Read checklist template"
+  },
+  {
+    "code": "pm:checklist-template:update",
+    "domain": "pm",
+    "resource": "checklist-template",
+    "action": "update",
+    "name": "Update Checklist Template",
+    "description": "Update checklist template"
+  },
+  {
+    "code": "admin:invitation:cancel",
+    "domain": "admin",
+    "resource": "invitation",
+    "action": "cancel",
+    "name": "Cancel Invitation",
+    "description": "Cancel invitation"
+  },
+  {
+    "code": "admin:invitation:create",
+    "domain": "admin",
+    "resource": "invitation",
+    "action": "create",
+    "name": "Create Invitation",
+    "description": "Create invitation"
+  },
+  {
+    "code": "admin:invitation:read",
+    "domain": "admin",
+    "resource": "invitation",
+    "action": "read",
+    "name": "Read Invitation",
+    "description": "Read invitation"
+  },
+  {
+    "code": "pm:kpi:view-admin",
+    "domain": "pm",
+    "resource": "kpi",
+    "action": "view-admin",
+    "name": "View Admin Kpi",
+    "description": "View Admin kpi"
+  },
+  {
+    "code": "pm:kpi:view-member",
+    "domain": "pm",
+    "resource": "kpi",
+    "action": "view-member",
+    "name": "View Member Kpi",
+    "description": "View Member kpi"
+  },
+  {
+    "code": "admin:member:ban",
+    "domain": "admin",
+    "resource": "member",
+    "action": "ban",
+    "name": "Ban Member",
+    "description": "Ban member"
+  },
+  {
+    "code": "admin:member:change-password",
+    "domain": "admin",
+    "resource": "member",
+    "action": "change-password",
+    "name": "Change Password Member",
+    "description": "Change Password member"
+  },
+  {
+    "code": "admin:member:edit",
+    "domain": "admin",
+    "resource": "member",
+    "action": "edit",
+    "name": "Edit Member",
+    "description": "Edit member"
+  },
+  {
+    "code": "admin:member:invite",
+    "domain": "admin",
+    "resource": "member",
+    "action": "invite",
+    "name": "Invite Member",
+    "description": "Invite member"
+  },
+  {
+    "code": "admin:member:read",
+    "domain": "admin",
+    "resource": "member",
+    "action": "read",
+    "name": "Read Member",
+    "description": "Read member"
+  },
+  {
+    "code": "admin:member:unban",
+    "domain": "admin",
+    "resource": "member",
+    "action": "unban",
+    "name": "Unban Member",
+    "description": "Unban member"
+  },
+  {
+    "code": "admin:member:update",
+    "domain": "admin",
+    "resource": "member",
+    "action": "update",
+    "name": "Update Member",
+    "description": "Update member"
+  },
+  {
+    "code": "pm:project-automation:create",
+    "domain": "pm",
+    "resource": "project-automation",
+    "action": "create",
+    "name": "Create Project Automation",
+    "description": "Create project automation"
+  },
+  {
+    "code": "pm:project-automation:delete",
+    "domain": "pm",
+    "resource": "project-automation",
+    "action": "delete",
+    "name": "Delete Project Automation",
+    "description": "Delete project automation"
+  },
+  {
+    "code": "pm:project-automation:force-delete",
+    "domain": "pm",
+    "resource": "project-automation",
+    "action": "force-delete",
+    "name": "Force Delete Project Automation",
+    "description": "Force Delete project automation"
+  },
+  {
+    "code": "pm:project-automation:read",
+    "domain": "pm",
+    "resource": "project-automation",
+    "action": "read",
+    "name": "Read Project Automation",
+    "description": "Read project automation"
+  },
+  {
+    "code": "pm:project-automation:restore",
+    "domain": "pm",
+    "resource": "project-automation",
+    "action": "restore",
+    "name": "Restore Project Automation",
+    "description": "Restore project automation"
+  },
+  {
+    "code": "pm:project-automation:update",
+    "domain": "pm",
+    "resource": "project-automation",
+    "action": "update",
+    "name": "Update Project Automation",
+    "description": "Update project automation"
+  },
+  {
+    "code": "pm:project-custom-field:create",
+    "domain": "pm",
+    "resource": "project-custom-field",
+    "action": "create",
+    "name": "Create Project Custom Field",
+    "description": "Create project custom field"
+  },
+  {
+    "code": "pm:project-custom-field:delete",
+    "domain": "pm",
+    "resource": "project-custom-field",
+    "action": "delete",
+    "name": "Delete Project Custom Field",
+    "description": "Delete project custom field"
+  },
+  {
+    "code": "pm:project-custom-field:force-delete",
+    "domain": "pm",
+    "resource": "project-custom-field",
+    "action": "force-delete",
+    "name": "Force Delete Project Custom Field",
+    "description": "Force Delete project custom field"
+  },
+  {
+    "code": "pm:project-custom-field:read",
+    "domain": "pm",
+    "resource": "project-custom-field",
+    "action": "read",
+    "name": "Read Project Custom Field",
+    "description": "Read project custom field"
+  },
+  {
+    "code": "pm:project-custom-field:restore",
+    "domain": "pm",
+    "resource": "project-custom-field",
+    "action": "restore",
+    "name": "Restore Project Custom Field",
+    "description": "Restore project custom field"
+  },
+  {
+    "code": "pm:project-custom-field:update",
+    "domain": "pm",
+    "resource": "project-custom-field",
+    "action": "update",
+    "name": "Update Project Custom Field",
+    "description": "Update project custom field"
+  },
+  {
+    "code": "pm:project-doc:comment",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "comment",
+    "name": "Comment Project Doc",
+    "description": "Comment project doc"
+  },
+  {
+    "code": "pm:project-doc:create",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "create",
+    "name": "Create Project Doc",
+    "description": "Create project doc"
+  },
+  {
+    "code": "pm:project-doc:delete",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "delete",
+    "name": "Delete Project Doc",
+    "description": "Delete project doc"
+  },
+  {
+    "code": "pm:project-doc:edit",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "edit",
+    "name": "Edit Project Doc",
+    "description": "Edit project doc"
+  },
+  {
+    "code": "pm:project-doc:manage-permissions",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "manage-permissions",
+    "name": "Manage Permissions Project Doc",
+    "description": "Manage Permissions project doc"
+  },
+  {
+    "code": "pm:project-doc:restore",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "restore",
+    "name": "Restore Project Doc",
+    "description": "Restore project doc"
+  },
+  {
+    "code": "pm:project-doc:share",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "share",
+    "name": "Share Project Doc",
+    "description": "Share project doc"
+  },
+  {
+    "code": "pm:project-doc:version-history",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "version-history",
+    "name": "Version History Project Doc",
+    "description": "Version History project doc"
+  },
+  {
+    "code": "pm:project-doc:view",
+    "domain": "pm",
+    "resource": "project-doc",
+    "action": "view",
+    "name": "View Project Doc",
+    "description": "View project doc"
+  },
+  {
+    "code": "pm:project-epic:create",
+    "domain": "pm",
+    "resource": "project-epic",
+    "action": "create",
+    "name": "Create Project Epic",
+    "description": "Create project epic"
+  },
+  {
+    "code": "pm:project-epic:delete",
+    "domain": "pm",
+    "resource": "project-epic",
+    "action": "delete",
+    "name": "Delete Project Epic",
+    "description": "Delete project epic"
+  },
+  {
+    "code": "pm:project-epic:force-delete",
+    "domain": "pm",
+    "resource": "project-epic",
+    "action": "force-delete",
+    "name": "Force Delete Project Epic",
+    "description": "Force Delete project epic"
+  },
+  {
+    "code": "pm:project-epic:read",
+    "domain": "pm",
+    "resource": "project-epic",
+    "action": "read",
+    "name": "Read Project Epic",
+    "description": "Read project epic"
+  },
+  {
+    "code": "pm:project-epic:restore",
+    "domain": "pm",
+    "resource": "project-epic",
+    "action": "restore",
+    "name": "Restore Project Epic",
+    "description": "Restore project epic"
+  },
+  {
+    "code": "pm:project-epic:update",
+    "domain": "pm",
+    "resource": "project-epic",
+    "action": "update",
+    "name": "Update Project Epic",
+    "description": "Update project epic"
+  },
+  {
+    "code": "pm:project-label:create",
+    "domain": "pm",
+    "resource": "project-label",
+    "action": "create",
+    "name": "Create Project Label",
+    "description": "Create project label"
+  },
+  {
+    "code": "pm:project-label:delete",
+    "domain": "pm",
+    "resource": "project-label",
+    "action": "delete",
+    "name": "Delete Project Label",
+    "description": "Delete project label"
+  },
+  {
+    "code": "pm:project-label:force-delete",
+    "domain": "pm",
+    "resource": "project-label",
+    "action": "force-delete",
+    "name": "Force Delete Project Label",
+    "description": "Force Delete project label"
+  },
+  {
+    "code": "pm:project-label:read",
+    "domain": "pm",
+    "resource": "project-label",
+    "action": "read",
+    "name": "Read Project Label",
+    "description": "Read project label"
+  },
+  {
+    "code": "pm:project-label:restore",
+    "domain": "pm",
+    "resource": "project-label",
+    "action": "restore",
+    "name": "Restore Project Label",
+    "description": "Restore project label"
+  },
+  {
+    "code": "pm:project-label:update",
+    "domain": "pm",
+    "resource": "project-label",
+    "action": "update",
+    "name": "Update Project Label",
+    "description": "Update project label"
+  },
+  {
+    "code": "pm:project-member:invite",
+    "domain": "pm",
+    "resource": "project-member",
+    "action": "invite",
+    "name": "Invite Project Member",
+    "description": "Invite project member"
+  },
+  {
+    "code": "pm:project-member:invite-member",
+    "domain": "pm",
+    "resource": "project-member",
+    "action": "invite-member",
+    "name": "Invite Member Project Member",
+    "description": "Invite Member project member"
+  },
+  {
+    "code": "pm:project-member:read",
+    "domain": "pm",
+    "resource": "project-member",
+    "action": "read",
+    "name": "Read Project Member",
+    "description": "Read project member"
+  },
+  {
+    "code": "pm:project-member:remove-member",
+    "domain": "pm",
+    "resource": "project-member",
+    "action": "remove-member",
+    "name": "Remove Member Project Member",
+    "description": "Remove Member project member"
+  },
+  {
+    "code": "pm:project-milestone:create",
+    "domain": "pm",
+    "resource": "project-milestone",
+    "action": "create",
+    "name": "Create Project Milestone",
+    "description": "Create project milestone"
+  },
+  {
+    "code": "pm:project-milestone:delete",
+    "domain": "pm",
+    "resource": "project-milestone",
+    "action": "delete",
+    "name": "Delete Project Milestone",
+    "description": "Delete project milestone"
+  },
+  {
+    "code": "pm:project-milestone:force-delete",
+    "domain": "pm",
+    "resource": "project-milestone",
+    "action": "force-delete",
+    "name": "Force Delete Project Milestone",
+    "description": "Force Delete project milestone"
+  },
+  {
+    "code": "pm:project-milestone:read",
+    "domain": "pm",
+    "resource": "project-milestone",
+    "action": "read",
+    "name": "Read Project Milestone",
+    "description": "Read project milestone"
+  },
+  {
+    "code": "pm:project-milestone:restore",
+    "domain": "pm",
+    "resource": "project-milestone",
+    "action": "restore",
+    "name": "Restore Project Milestone",
+    "description": "Restore project milestone"
+  },
+  {
+    "code": "pm:project-milestone:update",
+    "domain": "pm",
+    "resource": "project-milestone",
+    "action": "update",
+    "name": "Update Project Milestone",
+    "description": "Update project milestone"
+  },
+  {
+    "code": "pm:project-status:create",
+    "domain": "pm",
+    "resource": "project-status",
+    "action": "create",
+    "name": "Create Project Status",
+    "description": "Create project status"
+  },
+  {
+    "code": "pm:project-status:delete",
+    "domain": "pm",
+    "resource": "project-status",
+    "action": "delete",
+    "name": "Delete Project Status",
+    "description": "Delete project status"
+  },
+  {
+    "code": "pm:project-status:force-delete",
+    "domain": "pm",
+    "resource": "project-status",
+    "action": "force-delete",
+    "name": "Force Delete Project Status",
+    "description": "Force Delete project status"
+  },
+  {
+    "code": "pm:project-status:read",
+    "domain": "pm",
+    "resource": "project-status",
+    "action": "read",
+    "name": "Read Project Status",
+    "description": "Read project status"
+  },
+  {
+    "code": "pm:project-status:restore",
+    "domain": "pm",
+    "resource": "project-status",
+    "action": "restore",
+    "name": "Restore Project Status",
+    "description": "Restore project status"
+  },
+  {
+    "code": "pm:project-status:update",
+    "domain": "pm",
+    "resource": "project-status",
+    "action": "update",
+    "name": "Update Project Status",
+    "description": "Update project status"
+  },
+  {
+    "code": "pm:project-vault:create",
+    "domain": "pm",
+    "resource": "project-vault",
+    "action": "create",
+    "name": "Create Project Vault",
+    "description": "Create project vault"
+  },
+  {
+    "code": "pm:project-vault:delete",
+    "domain": "pm",
+    "resource": "project-vault",
+    "action": "delete",
+    "name": "Delete Project Vault",
+    "description": "Delete project vault"
+  },
+  {
+    "code": "pm:project-vault:force-delete",
+    "domain": "pm",
+    "resource": "project-vault",
+    "action": "force-delete",
+    "name": "Force Delete Project Vault",
+    "description": "Force Delete project vault"
+  },
+  {
+    "code": "pm:project-vault:read",
+    "domain": "pm",
+    "resource": "project-vault",
+    "action": "read",
+    "name": "Read Project Vault",
+    "description": "Read project vault"
+  },
+  {
+    "code": "pm:project-vault:restore",
+    "domain": "pm",
+    "resource": "project-vault",
+    "action": "restore",
+    "name": "Restore Project Vault",
+    "description": "Restore project vault"
+  },
+  {
+    "code": "pm:project-vault:update",
+    "domain": "pm",
+    "resource": "project-vault",
+    "action": "update",
+    "name": "Update Project Vault",
+    "description": "Update project vault"
+  },
+  {
+    "code": "pm:project-webhook:create",
+    "domain": "pm",
+    "resource": "project-webhook",
+    "action": "create",
+    "name": "Create Project Webhook",
+    "description": "Create project webhook"
+  },
+  {
+    "code": "pm:project-webhook:delete",
+    "domain": "pm",
+    "resource": "project-webhook",
+    "action": "delete",
+    "name": "Delete Project Webhook",
+    "description": "Delete project webhook"
+  },
+  {
+    "code": "pm:project-webhook:force-delete",
+    "domain": "pm",
+    "resource": "project-webhook",
+    "action": "force-delete",
+    "name": "Force Delete Project Webhook",
+    "description": "Force Delete project webhook"
+  },
+  {
+    "code": "pm:project-webhook:read",
+    "domain": "pm",
+    "resource": "project-webhook",
+    "action": "read",
+    "name": "Read Project Webhook",
+    "description": "Read project webhook"
+  },
+  {
+    "code": "pm:project-webhook:restore",
+    "domain": "pm",
+    "resource": "project-webhook",
+    "action": "restore",
+    "name": "Restore Project Webhook",
+    "description": "Restore project webhook"
+  },
+  {
+    "code": "pm:project-webhook:update",
+    "domain": "pm",
+    "resource": "project-webhook",
+    "action": "update",
+    "name": "Update Project Webhook",
+    "description": "Update project webhook"
+  },
+  {
+    "code": "pm:project-workflow:create",
+    "domain": "pm",
+    "resource": "project-workflow",
+    "action": "create",
+    "name": "Create Project Workflow",
+    "description": "Create project workflow"
+  },
+  {
+    "code": "pm:project-workflow:delete",
+    "domain": "pm",
+    "resource": "project-workflow",
+    "action": "delete",
+    "name": "Delete Project Workflow",
+    "description": "Delete project workflow"
+  },
+  {
+    "code": "pm:project-workflow:read",
+    "domain": "pm",
+    "resource": "project-workflow",
+    "action": "read",
+    "name": "Read Project Workflow",
+    "description": "Read project workflow"
+  },
+  {
+    "code": "admin:role:assign",
+    "domain": "admin",
+    "resource": "role",
+    "action": "assign",
+    "name": "Assign Role",
+    "description": "Assign role"
+  },
+  {
+    "code": "admin:role:attach-permission",
+    "domain": "admin",
+    "resource": "role",
+    "action": "attach-permission",
+    "name": "Attach Permission Role",
+    "description": "Attach Permission role"
+  },
+  {
+    "code": "admin:role:create",
+    "domain": "admin",
+    "resource": "role",
+    "action": "create",
+    "name": "Create Role",
+    "description": "Create role"
+  },
+  {
+    "code": "admin:role:delete",
+    "domain": "admin",
+    "resource": "role",
+    "action": "delete",
+    "name": "Delete Role",
+    "description": "Delete role"
+  },
+  {
+    "code": "admin:role:detach-permission",
+    "domain": "admin",
+    "resource": "role",
+    "action": "detach-permission",
+    "name": "Detach Permission Role",
+    "description": "Detach Permission role"
+  },
+  {
+    "code": "admin:role:read",
+    "domain": "admin",
+    "resource": "role",
+    "action": "read",
+    "name": "Read Role",
+    "description": "Read role"
+  },
+  {
+    "code": "admin:role:update",
+    "domain": "admin",
+    "resource": "role",
+    "action": "update",
+    "name": "Update Role",
+    "description": "Update role"
+  },
+  {
+    "code": "admin:role:update-hierarchy",
+    "domain": "admin",
+    "resource": "role",
+    "action": "update-hierarchy",
+    "name": "Update Hierarchy Role",
+    "description": "Update Hierarchy role"
+  },
+  {
+    "code": "pm:task:delete-any-comment",
+    "domain": "pm",
+    "resource": "task",
+    "action": "delete-any-comment",
+    "name": "Delete Any Comment Task",
+    "description": "Delete Any Comment task"
+  },
+  {
+    "code": "pm:task:delete-own-comment",
+    "domain": "pm",
+    "resource": "task",
+    "action": "delete-own-comment",
+    "name": "Delete Own Comment Task",
+    "description": "Delete Own Comment task"
+  },
+  {
+    "code": "hrms:timesheet:create",
+    "domain": "hrms",
+    "resource": "timesheet",
+    "action": "create",
+    "name": "Create Timesheet",
+    "description": "Create timesheet"
+  },
+  {
+    "code": "hrms:timesheet:read",
+    "domain": "hrms",
+    "resource": "timesheet",
+    "action": "read",
+    "name": "Read Timesheet",
+    "description": "Read timesheet"
+  },
+  {
+    "code": "admin:workspace:create",
+    "domain": "admin",
+    "resource": "workspace",
+    "action": "create",
+    "name": "Create Workspace",
+    "description": "Create workspace"
   }
 ]

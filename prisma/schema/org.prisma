@@ -14,6 +14,8 @@ model Organization {
   isHiringEnabled    Boolean @default(false) @map("is_hiring_enabled")
   hiringCustomDomain String? @map("hiring_custom_domain")
 
+  allowAssigneeTaskUpdate Boolean @default(true) @map("allow_assignee_task_update")
+
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
@@ -29,6 +31,7 @@ model Organization {
   slackWebhooks       SlackWebhook[]
   rolePermissions     RolePermission[]
   userRoleAssignments UserRoleAssignment[]
+  permissionOverrides UserPermissionOverride[]
 
   media Media[]
 

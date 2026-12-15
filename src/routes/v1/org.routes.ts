@@ -30,7 +30,7 @@ orgRoutes.post(
 orgRoutes.delete(
   "/:orgId",
   requireAuth,
-  requirePermission("org:delete", extractContext),
+  requirePermission("organization:delete", extractContext),
   orgController.deleteOrganization,
 );
 

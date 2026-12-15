@@ -395,11 +395,15 @@ export const rbacRepository = {
   },
 
   async getPermissions() {
-    return prisma.permission.findMany();
+    return prisma.permission.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ module: "asc" }, { resource: "asc" }, { action: "asc" }],
+    });
   },
 
   async createRole(data: {
     name: string;
+    description?: string | null;
     organizationId: string | null;
     isSystemDefault?: boolean;
     bypassPermissions?: boolean;
@@ -428,8 +432,17 @@ export const rbacRepository = {
       ];
     }
 
-    const roles = await prisma.role.findMany({
+    type RoleWithRelations = Prisma.RoleGetPayload<{
+      include: {
+        permissions: { include: { permission: true } };
+        assignments: true;
+        _count: { select: { assignments: true } };
+      };
+    }>;
+
+    const roles = (await prisma.role.findMany({
       where: whereClause,
+      orderBy: [{ level: "desc" }, { createdAt: "asc" }],
       include: {
         permissions: {
           include: {
@@ -447,22 +460,25 @@ export const rbacRepository = {
           },
         },
       },
-    });
+    })) as unknown as RoleWithRelations[];
 
     const userIds = Array.from(
-      new Set(roles.flatMap((r: any) => ((r.assignments as any[]) || []).map((a: any) => a.userId)))
+      new Set(
+        roles.flatMap((r) => (r.assignments || []).map((a) => a.userId)),
+      ),
     );
-    const users = (userIds.length > 0 && typeof prisma.user?.findMany === "function")
-      ? await prisma.user.findMany({
-          where: { id: { in: userIds } },
-          select: { id: true, name: true, image: true },
-        })
-      : [];
+    const users =
+      userIds.length > 0 && typeof prisma.user?.findMany === "function"
+        ? await prisma.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, name: true, image: true },
+          })
+        : [];
     const userMap = new Map(users.map((u) => [u.id, u]));
 
-    return roles.map((role: any) => ({
+    return roles.map((role) => ({
       ...role,
-      assignments: ((role.assignments as any[]) || []).map((a: any) => ({
+      assignments: (role.assignments || []).map((a) => ({
         ...a,
         user: userMap.get(a.userId) || null,
       })),
@@ -473,17 +489,21 @@ export const rbacRepository = {
     roleId: string,
     data: {
       name?: string;
+      description?: string | null;
       permissionIds?: string[];
       bypassPermissions?: boolean;
     },
   ) {
     return prisma.$transaction(async (tx) => {
-      const updateData: Record<string, boolean | string> = {};
+      const updateData: Record<string, boolean | string | null> = {};
       if (data.bypassPermissions !== undefined) {
         updateData.bypassPermissions = data.bypassPermissions;
       }
       if (data.name !== undefined) {
         updateData.name = data.name;
+      }
+      if (data.description !== undefined) {
+        updateData.description = data.description;
       }
 
       if (Object.keys(updateData).length > 0) {
@@ -544,7 +564,7 @@ export const rbacRepository = {
     return Math.max(...assignments.map((a) => a.role.level));
   },
 
-  async updateRoleHierarchy(roleIds: string[], orgId: string) {
+  async updateRoleHierarchy(roleIds: string[], _orgId: string) {
     return prisma.$transaction(async (tx) => {
       // Loop over roleIds backwards so the last item gets level 1, next to last gets 2, etc.
       // Wait, let's just make the first item the highest level (level = length - index).
@@ -816,19 +836,134 @@ export const rbacRepository = {
     });
     return !!userOrg;
   },
+
+  async validateRolesForAssignment(roleIds: string[], organizationId: string) {
+    if (roleIds.length === 0) return { valid: true, roles: [] };
+    const roles = await prisma.role.findMany({
+      where: {
+        id: { in: roleIds },
+        deletedAt: null,
+        OR: [{ organizationId }, { organizationId: null }],
+      },
+    });
+    return {
+      valid: roles.length === new Set(roleIds).size,
+      roles,
+    };
+  },
+
+  async getUserPermissionOverrides(
+    userId: string,
+    scopes: { type: string; id: string }[],
+  ) {
+    if (scopes.length === 0 || !prisma.userPermissionOverride) return [];
+    return prisma.userPermissionOverride.findMany({
+      where: {
+        userId,
+        OR: scopes.map((s) => ({ scopeType: s.type, scopeId: s.id })),
+        permission: { deletedAt: null },
+      },
+      include: {
+        permission: true,
+      },
+    });
+  },
+
+  async listUserPermissionOverrides(
+    userId: string,
+    organizationId: string,
+    scopeType?: string,
+    scopeId?: string,
+  ) {
+    if (!prisma.userPermissionOverride) return [];
+    return prisma.userPermissionOverride.findMany({
+      where: {
+        userId,
+        organizationId,
+        ...(scopeType && { scopeType }),
+        ...(scopeId && { scopeId }),
+        permission: { deletedAt: null },
+      },
+      include: {
+        permission: true,
+      },
+    });
+  },
+
+  async upsertUserPermissionOverrides(data: {
+    userId: string;
+    organizationId: string;
+    scopeType: string;
+    scopeId: string;
+    overrides: { permissionId: string; effect: "ALLOW" | "DENY" }[];
+  }) {
+    return prisma.$transaction(async (tx) => {
+      await tx.userPermissionOverride.deleteMany({
+        where: {
+          userId: data.userId,
+          organizationId: data.organizationId,
+          scopeType: data.scopeType,
+          scopeId: data.scopeId,
+        },
+      });
+
+      if (data.overrides.length > 0) {
+        await tx.userPermissionOverride.createMany({
+          data: data.overrides.map((o) => ({
+            userId: data.userId,
+            organizationId: data.organizationId,
+            scopeType: data.scopeType,
+            scopeId: data.scopeId,
+            permissionId: o.permissionId,
+            effect: o.effect,
+          })),
+          skipDuplicates: true,
+        });
+      }
+
+      return tx.userPermissionOverride.findMany({
+        where: {
+          userId: data.userId,
+          organizationId: data.organizationId,
+          scopeType: data.scopeType,
+          scopeId: data.scopeId,
+        },
+        include: { permission: true },
+      });
+    });
+  },
+
+  async getOrganizationRbacPolicy(organizationId: string) {
+    const org = await prisma.organization?.findUnique({
+      where: { id: organizationId },
+      select: { id: true, allowAssigneeTaskUpdate: true },
+    });
+    return {
+      allowAssigneeTaskUpdate: org?.allowAssigneeTaskUpdate ?? true,
+    };
+  },
+
+  async updateOrganizationRbacPolicy(
+    organizationId: string,
+    allowAssigneeTaskUpdate: boolean,
+  ) {
+    return prisma.organization.update({
+      where: { id: organizationId },
+      data: { allowAssigneeTaskUpdate },
+      select: { id: true, allowAssigneeTaskUpdate: true },
+    });
+  },
 };
 
 async function syncMemberRolesToBetterAuth(
   userId: string,
   orgId: string,
-  tx?: Prisma.TransactionClient,
+  tx?: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
 ) {
   const db = tx || prisma;
 
   // Find all active ORGANIZATION scope role assignments for this user and org
-  const assignments = await (
-    db.userRoleAssignment.findMany as unknown as Function
-  )({
+  const assignments = await db.userRoleAssignment.findMany({
     where: {
       userId,
       scopeType: "ORGANIZATION",
@@ -843,12 +978,13 @@ async function syncMemberRolesToBetterAuth(
   });
 
   const roleNames = assignments
-    .map((a: { role: { name: string } }) => a.role.name.toLowerCase())
+    .map((a) => a.role.name.toLowerCase())
     .join(",");
 
-  // Update the userOrganization record
-  if (typeof (db as any).userOrganization?.updateMany === "function") {
-    await (db as any).userOrganization.updateMany({
+  // Update the userOrganization record using prisma.$executeRaw or userOrganization on prisma
+  const orgClient = db as typeof prisma;
+  if (typeof orgClient.userOrganization?.updateMany === "function") {
+    await orgClient.userOrganization.updateMany({
       where: {
         userId,
         organizationId: orgId,
