@@ -542,18 +542,37 @@ export const rbacService = {
       await setCachedEffectivePermissions(userId, scopeKey, cached);
     }
 
+    // Normalize optional domain prefix (e.g. "pm:task:update" -> "task:update")
+    // so routes can use namespaced PERMISSIONS.* constants while DB rows remain
+    // stored as (resource, action).
+    const normalizedPermission = requiredPermission.replace(
+      /^(admin|pm|hrms|hiring):/,
+      "",
+    );
+    const candidatePermissions = Array.from(
+      new Set([requiredPermission, normalizedPermission]),
+    );
+
     // 2. Explicit user-level DENY override takes highest precedence (except Org Owner)
-    if (cached.deniedPermissions.includes(requiredPermission)) {
+    if (
+      candidatePermissions.some((perm) =>
+        cached!.deniedPermissions.includes(perm),
+      )
+    ) {
       return false;
     }
 
     // 3. Explicit user-level ALLOW override
-    if (cached.allowedPermissions.includes(requiredPermission)) {
+    if (
+      candidatePermissions.some((perm) =>
+        cached!.allowedPermissions.includes(perm),
+      )
+    ) {
       return true;
     }
 
     // 4. Relationship-based override for Tasks (configurable per org)
-    if (resolvedTaskId && requiredPermission.startsWith("task:")) {
+    if (resolvedTaskId && normalizedPermission.startsWith("task:")) {
       const policy =
         resolvedOrgId && rbacRepository.getOrganizationRbacPolicy
           ? await rbacRepository.getOrganizationRbacPolicy(resolvedOrgId)
@@ -571,7 +590,7 @@ export const rbacService = {
             task.reporterId === userId)
         ) {
           const allowedTaskActions = ["read", "update", "comment"];
-          const action = requiredPermission.split(":")[1];
+          const action = normalizedPermission.split(":")[1];
           if (allowedTaskActions.includes(action)) {
             return true;
           }
@@ -585,11 +604,18 @@ export const rbacService = {
     }
 
     // 6. Union of all permissions in active scopes
-    if (cached.permissions.includes(requiredPermission)) {
+    if (
+      candidatePermissions.some((perm) => cached!.permissions.includes(perm))
+    ) {
       return true;
     }
 
-    const aliases = PERMISSION_ALIASES[requiredPermission] || [];
+    const aliases = Array.from(
+      new Set([
+        ...(PERMISSION_ALIASES[requiredPermission] || []),
+        ...(PERMISSION_ALIASES[normalizedPermission] || []),
+      ]),
+    );
     return aliases.some(
       (alias) =>
         !cached!.deniedPermissions.includes(alias) &&

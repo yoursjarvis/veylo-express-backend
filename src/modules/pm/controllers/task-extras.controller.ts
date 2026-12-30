@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 
 import { asyncHandler } from "@/core/middleware/async-handler.middleware";
+import prisma from "@/lib/prisma";
 import { verifyProjectAccess } from "@/core/middleware/project-access.middleware";
 import {
   commentReactionSchema,
@@ -412,13 +413,17 @@ export const taskExtrasController = {
 
     await verifyProjectAccess(req, comment.task.projectId, "task:read");
 
-    const users = await taskExtrasService.getReactionUsers(commentId, emoji);
+    const reactions = await taskExtrasService.getReactionUsers(commentId, emoji);
+    const userIds = Array.from(new Set(reactions.map((r) => r.userId).filter(Boolean)));
+    const users =
+      userIds.length > 0
+        ? await prisma.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, name: true, email: true, image: true },
+          })
+        : [];
 
-    return ok(
-      res,
-      "Users fetched successfully",
-      users.map((r) => r.userId),
-    );
+    return ok(res, "Users fetched successfully", users);
   }),
 
   toggleCommentReaction: asyncHandler(async (req: Request, res: Response) => {
@@ -439,8 +444,8 @@ export const taskExtrasController = {
 
     const result = await taskExtrasService.toggleCommentReaction(
       commentId,
-      emoji,
       userId,
+      emoji,
     );
 
     return ok(

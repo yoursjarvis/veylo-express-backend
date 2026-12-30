@@ -10,7 +10,7 @@ export const taskRepository = {
   },
 
   async findTaskDetails(taskId: string) {
-    return prisma.pMTask.findUnique({
+    const task = await prisma.pMTask.findUnique({
       where: { id: taskId },
       include: {
         status: true,
@@ -42,6 +42,7 @@ export const taskRepository = {
           },
         },
         comments: {
+          where: { deletedAt: null },
           include: {
             reactions: {
               select: {
@@ -58,6 +59,35 @@ export const taskRepository = {
         },
       },
     });
+
+    if (!task) return null;
+
+    const relatedUserIds = Array.from(
+      new Set([
+        ...task.activityLogs.map((a) => a.userId),
+        ...task.comments.map((c) => c.userId),
+      ].filter(Boolean)),
+    );
+    const relatedUsers =
+      relatedUserIds.length > 0
+        ? await prisma.user.findMany({
+            where: { id: { in: relatedUserIds } },
+            select: { id: true, name: true, email: true, image: true },
+          })
+        : [];
+    const relatedUserMap = new Map(relatedUsers.map((u) => [u.id, u]));
+
+    return {
+      ...task,
+      comments: task.comments.map((comment) => ({
+        ...comment,
+        user: relatedUserMap.get(comment.userId) ?? null,
+      })),
+      activityLogs: task.activityLogs.map((activity) => ({
+        ...activity,
+        user: relatedUserMap.get(activity.userId) ?? null,
+      })),
+    };
   },
 
   async findTaskWithRelations(taskId: string) {

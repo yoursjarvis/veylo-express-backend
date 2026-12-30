@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { PERMISSIONS } from "@/core/constants/permissions";
 import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { upload } from "@/core/middleware/upload.middleware";
@@ -34,31 +35,31 @@ projectRoutes.post(
 projectRoutes.get(
   "/projects/:id",
   requireAuth,
-  requirePermission("project:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_READ, extractContext),
   projectController.getProject,
 );
 projectRoutes.patch(
   "/projects/:id",
   requireAuth,
-  requirePermission("project:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_UPDATE, extractContext),
   projectController.updateProject,
 );
 projectRoutes.delete(
   "/projects/:id",
   requireAuth,
-  requirePermission("project:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DELETE, extractContext),
   projectController.deleteProject,
 );
 projectRoutes.post(
   "/projects/:id/restore",
   requireAuth,
-  requirePermission("project:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_RESTORE, extractContext),
   projectController.restoreProject,
 );
 projectRoutes.delete(
   "/projects/:id/force",
   requireAuth,
-  requirePermission("project:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_FORCE_DELETE, extractContext),
   projectController.forceDeleteProject,
 );
 
@@ -83,7 +84,7 @@ projectRoutes.delete(
 projectRoutes.get(
   "/projects/:id/vault",
   requireAuth,
-  requirePermission("project-vault:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_VAULT_READ, extractContext),
   projectController.getProjectVault,
 );
 projectRoutes.post(

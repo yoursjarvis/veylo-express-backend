@@ -34,6 +34,7 @@ authRoutes.post("/logout", requireAuth, authController.logout);
 authRoutes.post("/logout-all", requireAuth, authController.logoutAll);
 authRoutes.post("/refresh", requireAuth, authController.refresh);
 authRoutes.get("/me", requireAuth, authController.me);
+authRoutes.get("/redirect-target", requireAuth, authController.redirectTarget);
 
 authRoutes.post(
   "/forgot-password",

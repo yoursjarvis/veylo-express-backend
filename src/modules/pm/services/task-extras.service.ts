@@ -219,25 +219,31 @@ export const taskExtrasService = {
   },
 
   async deleteComment(
-    comment: { id: string; userId: string; task: { projectId: string } },
+    comment: {
+      id: string;
+      userId: string;
+      task: { id: string; projectId: string };
+    },
     userId: string,
     activeOrgId: string,
   ) {
     const isAuthor = comment.userId === userId;
 
     if (!isAuthor) {
-      const { rbacService } = await import("@/modules/admin/services/rbac.service");
-      const { taskRepository } =
-        await import("@/modules/pm/repositories/task.repository");
-
-      const project = await taskRepository.findProjectById(
-        comment.task.projectId,
+      const { rbacService } = await import(
+        "@/modules/admin/services/rbac.service"
       );
-      const isAllowed = await rbacService.authorize(userId, "task:update", {
-        organizationId: activeOrgId,
-        projectId: comment.task.projectId,
-        taskId: comment.id,
-      });
+      const isAllowed =
+        (await rbacService.authorize(userId, "task:delete-any-comment", {
+          organizationId: activeOrgId,
+          projectId: comment.task.projectId,
+          taskId: comment.task.id,
+        })) ||
+        (await rbacService.authorize(userId, "task:update", {
+          organizationId: activeOrgId,
+          projectId: comment.task.projectId,
+          taskId: comment.task.id,
+        }));
 
       if (!isAllowed) {
         throw new ForbiddenException(

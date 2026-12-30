@@ -10,6 +10,7 @@ export const signUpSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(6).max(20),
+  redirect_to: z.string().trim().optional(),
 });
 
 export const forgotPasswordSchema = z.object({

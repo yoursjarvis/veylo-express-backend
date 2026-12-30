@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 
+import { resolvePostLoginRedirectForUser } from "@/core/auth/redirect";
 import { asyncHandler } from "@/core/middleware/async-handler.middleware";
 import {
   changePasswordSchema,
@@ -33,12 +34,62 @@ export const authController = {
   login: asyncHandler(async (req: Request, res: Response) => {
     const parsed = loginSchema.parse(req.body);
 
-    await authService.login(req, res, {
+    const loginResponse = await authService.login(req, res, {
       email: parsed.email,
       password: parsed.password,
     });
 
-    return ok(res, "Login successful");
+    const userObj = loginResponse?.user as
+      | { id?: string; email?: string }
+      | undefined;
+    const sessionObj = loginResponse?.session as
+      | { activeOrganizationId?: string | null }
+      | undefined;
+    const originHint =
+      (req.headers.origin as string | undefined) ||
+      (req.headers.referer as string | undefined);
+
+    const redirectUrl =
+      userObj?.id && userObj?.email
+        ? await resolvePostLoginRedirectForUser(
+            userObj.id,
+            userObj.email,
+            sessionObj?.activeOrganizationId,
+            parsed.redirect_to,
+            originHint,
+          )
+        : undefined;
+
+    return ok(res, "Login successful", { redirectUrl });
+  }),
+
+  redirectTarget: asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.auth?.user?.id;
+    const email = req.auth?.user?.email;
+    const activeOrgId = (
+      req.auth?.session as { activeOrganizationId?: string | null } | undefined
+    )?.activeOrganizationId;
+    const redirectToParam =
+      typeof req.query.redirectTo === "string"
+        ? req.query.redirectTo
+        : undefined;
+    const originHint =
+      (req.headers.origin as string | undefined) ||
+      (req.headers.referer as string | undefined);
+
+    if (!userId || !email) {
+      return ok(res, "OK", { redirectUrl: null });
+    }
+
+    const redirectUrl = await resolvePostLoginRedirectForUser(
+      String(userId),
+      String(email),
+      activeOrgId,
+      redirectToParam,
+      originHint,
+    );
+
+    return ok(res, "OK", { redirectUrl });
   }),
 
   logout: asyncHandler(async (req: Request, res: Response) => {

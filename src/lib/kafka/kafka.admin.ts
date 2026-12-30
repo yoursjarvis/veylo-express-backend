@@ -36,6 +36,16 @@ export async function ensureKafkaTopics(): Promise<void> {
           numPartitions: 6, // Higher partition count for audit log throughput
           replicationFactor: 1,
         },
+        {
+          topic: KAFKA_TOPICS.CANDIDATE_HIRED,
+          numPartitions: 3,
+          replicationFactor: 1,
+        },
+        {
+          topic: KAFKA_TOPICS.EMPLOYEE_ONBOARDED,
+          numPartitions: 3,
+          replicationFactor: 1,
+        },
       ],
     });
 

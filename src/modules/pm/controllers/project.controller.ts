@@ -34,7 +34,7 @@ export const projectController = {
     });
 
     const project = await projectService.createProject(
-      organizationId,
+      activeOrgId,
       activeOrgId,
       validatedData,
       session?.user?.id,
@@ -42,7 +42,7 @@ export const projectController = {
 
     if (session?.user) {
       await pmAuditAdapter.log({
-        organizationId,
+        organizationId: activeOrgId,
         userId: session.user.id,
         action: "CREATE_PROJECT",
         entityType: "PROJECT",

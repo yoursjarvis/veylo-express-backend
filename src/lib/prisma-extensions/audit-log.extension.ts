@@ -4,9 +4,13 @@ import { kafkaClient } from "../kafka/kafka.client.js";
 import { KAFKA_TOPICS } from "../kafka/kafka.topics.js";
 
 const modelMapping: Record<string, { entityType: string; label: string }> = {
-  Task: { entityType: "TASK", label: "task" },
+  PMProject: { entityType: "PROJECT", label: "project" },
+  PMTask: { entityType: "TASK", label: "task" },
   PMSprint: { entityType: "SPRINT", label: "sprint" },
   Epic: { entityType: "EPIC", label: "epic" },
+  Milestone: { entityType: "MILESTONE", label: "milestone" },
+  Portfolio: { entityType: "PORTFOLIO", label: "portfolio" },
+  Objective: { entityType: "OBJECTIVE", label: "objective" },
   Label: { entityType: "LABEL", label: "label" },
   Comment: { entityType: "COMMENT", label: "comment" },
   CustomFieldDefinition: { entityType: "CUSTOM_FIELD", label: "custom field" },
@@ -15,7 +19,7 @@ const modelMapping: Record<string, { entityType: string; label: string }> = {
   Vault: { entityType: "VAULT", label: "vault" },
   VaultService: { entityType: "VAULT_SERVICE", label: "vault service" },
   VaultItem: { entityType: "VAULT_ITEM", label: "vault item" },
-  Invitation: { entityType: "INVITATION", label: "invitation" },
+  OrganizationInvitation: { entityType: "INVITATION", label: "invitation" },
   Session: { entityType: "SESSION", label: "session" },
 };
 
@@ -147,6 +151,8 @@ async function resolveContext(
   const organizationId =
     (resObj?.organizationId as string) ||
     (argsData?.organizationId as string) ||
+    (resObj?.orgId as string) ||
+    (argsData?.orgId as string) ||
     (resObj?.activeOrganizationId as string) ||
     (argsData?.activeOrganizationId as string) ||
     fallbackOrgId;

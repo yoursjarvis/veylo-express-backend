@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { PERMISSIONS } from "@/core/constants/permissions";
 import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { upload } from "@/core/middleware/upload.middleware";
@@ -21,56 +22,62 @@ export const taskRoutes = Router();
 taskRoutes.post(
   "/projects/:projectId/tasks",
   requireAuth,
-  requirePermission("task:create", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_CREATE, extractContext),
   taskController.createTask,
 );
 taskRoutes.get(
   "/projects/:projectId/tasks",
   requireAuth,
-  requirePermission("task:read", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_READ, extractContext),
   taskController.getTasks,
 );
 taskRoutes.get(
   "/tasks/:id",
   requireAuth,
-  requirePermission("task:read", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_READ, extractContext),
   taskController.getTask,
 );
 taskRoutes.patch(
   "/tasks/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   taskController.updateTask,
 );
 taskRoutes.delete(
   "/tasks/:id",
   requireAuth,
-  requirePermission("task:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_DELETE, extractContext),
   taskController.deleteTask,
 );
 taskRoutes.post(
   "/tasks/:id/restore",
   requireAuth,
-  requirePermission("task:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_RESTORE, extractContext),
   taskController.restoreTask,
 );
 taskRoutes.delete(
   "/tasks/:id/force",
   requireAuth,
-  requirePermission("task:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_FORCE_DELETE, extractContext),
   taskController.forceDeleteTask,
 );
 taskRoutes.post(
   "/tasks/:taskId/attachments",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   upload.single("file"),
   taskController.uploadAttachment,
+);
+taskRoutes.post(
+  "/tasks/:taskId/attachments/bulk-delete",
+  requireAuth,
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
+  taskController.bulkDeleteAttachments,
 );
 taskRoutes.delete(
   "/tasks/:taskId/attachments/:attachmentId",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   taskController.deleteAttachment,
 );
 
@@ -78,43 +85,43 @@ taskRoutes.delete(
 taskRoutes.post(
   "/projects/:projectId/sprints",
   requireAuth,
-  requirePermission("project:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_UPDATE, extractContext),
   sprintController.createSprint,
 );
 taskRoutes.get(
   "/projects/:projectId/sprints",
   requireAuth,
-  requirePermission("project:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_READ, extractContext),
   sprintController.getSprints,
 );
 taskRoutes.get(
   "/sprints/:id",
   requireAuth,
-  requirePermission("project:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_READ, extractContext),
   sprintController.getSprint,
 );
 taskRoutes.patch(
   "/sprints/:id",
   requireAuth,
-  requirePermission("project:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_UPDATE, extractContext),
   sprintController.updateSprint,
 );
 taskRoutes.delete(
   "/sprints/:id",
   requireAuth,
-  requirePermission("project:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_UPDATE, extractContext),
   sprintController.deleteSprint,
 );
 taskRoutes.post(
   "/sprints/:id/restore",
   requireAuth,
-  requirePermission("project:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_UPDATE, extractContext),
   sprintController.restoreSprint,
 );
 taskRoutes.delete(
   "/sprints/:id/force",
   requireAuth,
-  requirePermission("project:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_UPDATE, extractContext),
   sprintController.forceDeleteSprint,
 );
 
@@ -122,37 +129,37 @@ taskRoutes.delete(
 taskRoutes.post(
   "/projects/:projectId/statuses",
   requireAuth,
-  requirePermission("project-status:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_STATUS_CREATE, extractContext),
   taskExtrasController.createStatus,
 );
 taskRoutes.get(
   "/projects/:projectId/statuses",
   requireAuth,
-  requirePermission("project-status:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_STATUS_READ, extractContext),
   taskExtrasController.getStatuses,
 );
 taskRoutes.patch(
   "/statuses/:id",
   requireAuth,
-  requirePermission("project-status:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_STATUS_UPDATE, extractContext),
   taskExtrasController.updateStatus,
 );
 taskRoutes.delete(
   "/statuses/:id",
   requireAuth,
-  requirePermission("project-status:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_STATUS_DELETE, extractContext),
   taskExtrasController.deleteStatus,
 );
 taskRoutes.post(
   "/statuses/:id/restore",
   requireAuth,
-  requirePermission("project-status:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_STATUS_RESTORE, extractContext),
   taskExtrasController.restoreStatus,
 );
 taskRoutes.delete(
   "/statuses/:id/force",
   requireAuth,
-  requirePermission("project-status:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_STATUS_FORCE_DELETE, extractContext),
   taskExtrasController.forceDeleteStatus,
 );
 
@@ -160,19 +167,19 @@ taskRoutes.delete(
 taskRoutes.post(
   "/tasks/:taskId/subtasks",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   taskExtrasController.createSubtask,
 );
 taskRoutes.patch(
   "/subtasks/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   taskExtrasController.updateSubtask,
 );
 taskRoutes.delete(
   "/subtasks/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   taskExtrasController.deleteSubtask,
 );
 
@@ -180,31 +187,31 @@ taskRoutes.delete(
 taskRoutes.post(
   "/tasks/:taskId/comments",
   requireAuth,
-  requirePermission("task:comment", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_COMMENT, extractContext),
   taskExtrasController.createComment,
 );
 taskRoutes.patch(
   "/comments/:id",
   requireAuth,
-  requirePermission("task:comment", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_COMMENT, extractContext),
   taskExtrasController.updateComment,
 );
 taskRoutes.delete(
   "/comments/:id",
   requireAuth,
-  requirePermission("task:delete-own-comment", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_DELETE_OWN_COMMENT, extractContext),
   taskExtrasController.deleteComment,
 );
 taskRoutes.post(
   "/comments/:id/restore",
   requireAuth,
-  requirePermission("task:comment", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_COMMENT, extractContext),
   taskExtrasController.restoreComment,
 );
 taskRoutes.delete(
   "/comments/:id/force",
   requireAuth,
-  requirePermission("task:delete-any-comment", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_DELETE_ANY_COMMENT, extractContext),
   taskExtrasController.forceDeleteComment,
 );
 taskRoutes.get(
@@ -215,7 +222,7 @@ taskRoutes.get(
 taskRoutes.post(
   "/comments/:commentId/reactions",
   requireAuth,
-  requirePermission("task:read", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_READ, extractContext),
   taskExtrasController.toggleCommentReaction,
 );
 
@@ -223,31 +230,31 @@ taskRoutes.post(
 taskRoutes.post(
   "/projects/:projectId/custom-fields",
   requireAuth,
-  requirePermission("project-custom-field:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_CUSTOM_FIELD_CREATE, extractContext),
   taskExtrasController.createCustomField,
 );
 taskRoutes.get(
   "/projects/:projectId/custom-fields",
   requireAuth,
-  requirePermission("project-custom-field:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_CUSTOM_FIELD_READ, extractContext),
   taskExtrasController.getCustomFields,
 );
 taskRoutes.delete(
   "/custom-fields/:id",
   requireAuth,
-  requirePermission("project-custom-field:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_CUSTOM_FIELD_DELETE, extractContext),
   taskExtrasController.deleteCustomField,
 );
 taskRoutes.post(
   "/custom-fields/:id/restore",
   requireAuth,
-  requirePermission("project-custom-field:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_CUSTOM_FIELD_RESTORE, extractContext),
   taskExtrasController.restoreCustomField,
 );
 taskRoutes.delete(
   "/custom-fields/:id/force",
   requireAuth,
-  requirePermission("project-custom-field:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_CUSTOM_FIELD_FORCE_DELETE, extractContext),
   taskExtrasController.forceDeleteCustomField,
 );
 
@@ -255,7 +262,7 @@ taskRoutes.delete(
 taskRoutes.get(
   "/notifications",
   requireAuth,
-  requirePermission("task:read", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_READ, extractContext),
   notificationController.getNotifications,
 );
 taskRoutes.patch(
@@ -273,19 +280,19 @@ taskRoutes.patch(
 taskRoutes.post(
   "/projects/:projectId/slack-webhooks",
   requireAuth,
-  requirePermission("project-webhook:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_WEBHOOK_CREATE, extractContext),
   slackWebhookController.createWebhook,
 );
 taskRoutes.get(
   "/projects/:projectId/slack-webhooks",
   requireAuth,
-  requirePermission("project-webhook:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_WEBHOOK_READ, extractContext),
   slackWebhookController.getWebhooks,
 );
 taskRoutes.delete(
   "/slack-webhooks/:id",
   requireAuth,
-  requirePermission("project-webhook:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_WEBHOOK_DELETE, extractContext),
   slackWebhookController.deleteWebhook,
 );
 
@@ -293,19 +300,19 @@ taskRoutes.delete(
 taskRoutes.get(
   "/tasks/:taskId/dependencies",
   requireAuth,
-  requirePermission("task:read", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_READ, extractContext),
   dependencyController.getDependencies,
 );
 taskRoutes.post(
   "/tasks/:taskId/dependencies",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   dependencyController.createDependency,
 );
 taskRoutes.delete(
   "/dependencies/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   dependencyController.deleteDependency,
 );
 
@@ -313,43 +320,43 @@ taskRoutes.delete(
 taskRoutes.post(
   "/projects/:projectId/epics",
   requireAuth,
-  requirePermission("project-epic:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_CREATE, extractContext),
   epicController.createEpic,
 );
 taskRoutes.get(
   "/projects/:projectId/epics",
   requireAuth,
-  requirePermission("project-epic:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_READ, extractContext),
   epicController.getEpics,
 );
 taskRoutes.get(
   "/epics/:id",
   requireAuth,
-  requirePermission("project-epic:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_READ, extractContext),
   epicController.getEpic,
 );
 taskRoutes.patch(
   "/epics/:id",
   requireAuth,
-  requirePermission("project-epic:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_UPDATE, extractContext),
   epicController.updateEpic,
 );
 taskRoutes.delete(
   "/epics/:id",
   requireAuth,
-  requirePermission("project-epic:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_DELETE, extractContext),
   epicController.deleteEpic,
 );
 taskRoutes.post(
   "/epics/:id/restore",
   requireAuth,
-  requirePermission("project-epic:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_RESTORE, extractContext),
   epicController.restoreEpic,
 );
 taskRoutes.delete(
   "/epics/:id/force",
   requireAuth,
-  requirePermission("project-epic:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_EPIC_FORCE_DELETE, extractContext),
   epicController.forceDeleteEpic,
 );
 
@@ -357,37 +364,37 @@ taskRoutes.delete(
 taskRoutes.post(
   "/projects/:projectId/labels",
   requireAuth,
-  requirePermission("project-label:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_LABEL_CREATE, extractContext),
   labelController.createLabel,
 );
 taskRoutes.get(
   "/projects/:projectId/labels",
   requireAuth,
-  requirePermission("project-label:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_LABEL_READ, extractContext),
   labelController.getLabels,
 );
 taskRoutes.patch(
   "/labels/:id",
   requireAuth,
-  requirePermission("project-label:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_LABEL_UPDATE, extractContext),
   labelController.updateLabel,
 );
 taskRoutes.delete(
   "/labels/:id",
   requireAuth,
-  requirePermission("project-label:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_LABEL_DELETE, extractContext),
   labelController.deleteLabel,
 );
 taskRoutes.post(
   "/labels/:id/restore",
   requireAuth,
-  requirePermission("project-label:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_LABEL_RESTORE, extractContext),
   labelController.restoreLabel,
 );
 taskRoutes.delete(
   "/labels/:id/force",
   requireAuth,
-  requirePermission("project-label:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_LABEL_FORCE_DELETE, extractContext),
   labelController.forceDeleteLabel,
 );
 
@@ -395,37 +402,37 @@ taskRoutes.delete(
 taskRoutes.post(
   "/projects/:projectId/milestones",
   requireAuth,
-  requirePermission("project-milestone:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_MILESTONE_CREATE, extractContext),
   milestoneController.createMilestone,
 );
 taskRoutes.get(
   "/projects/:projectId/milestones",
   requireAuth,
-  requirePermission("project-milestone:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_MILESTONE_READ, extractContext),
   milestoneController.getMilestones,
 );
 taskRoutes.patch(
   "/milestones/:id",
   requireAuth,
-  requirePermission("project-milestone:update", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_MILESTONE_UPDATE, extractContext),
   milestoneController.updateMilestone,
 );
 taskRoutes.delete(
   "/milestones/:id",
   requireAuth,
-  requirePermission("project-milestone:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_MILESTONE_DELETE, extractContext),
   milestoneController.deleteMilestone,
 );
 taskRoutes.post(
   "/milestones/:id/restore",
   requireAuth,
-  requirePermission("project-milestone:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_MILESTONE_RESTORE, extractContext),
   milestoneController.restoreMilestone,
 );
 taskRoutes.delete(
   "/milestones/:id/force",
   requireAuth,
-  requirePermission("project-milestone:force-delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_MILESTONE_FORCE_DELETE, extractContext),
   milestoneController.forceDeleteMilestone,
 );
 
@@ -433,31 +440,31 @@ taskRoutes.delete(
 taskRoutes.post(
   "/tasks/:taskId/work-logs",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   workLogController.createWorkLog,
 );
 taskRoutes.get(
   "/tasks/:taskId/work-logs",
   requireAuth,
-  requirePermission("task:read", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_READ, extractContext),
   workLogController.getTaskWorkLogs,
 );
 taskRoutes.get(
   "/projects/:projectId/work-logs",
   requireAuth,
-  requirePermission("project:read", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_READ, extractContext),
   workLogController.getProjectWorkLogs,
 );
 taskRoutes.patch(
   "/work-logs/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   workLogController.updateWorkLog,
 );
 taskRoutes.delete(
   "/work-logs/:id",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   workLogController.deleteWorkLog,
 );
 
@@ -465,30 +472,30 @@ taskRoutes.delete(
 taskRoutes.get(
   "/checklist-templates",
   requireAuth,
-  requirePermission("checklist-template:read", extractContext),
+  requirePermission(PERMISSIONS.PM_CHECKLIST_TEMPLATE_READ, extractContext),
   checklistTemplateController.getTemplates,
 );
 taskRoutes.post(
   "/checklist-templates",
   requireAuth,
-  requirePermission("checklist-template:create", extractContext),
+  requirePermission(PERMISSIONS.PM_CHECKLIST_TEMPLATE_CREATE, extractContext),
   checklistTemplateController.createTemplate,
 );
 taskRoutes.patch(
   "/checklist-templates/:id",
   requireAuth,
-  requirePermission("checklist-template:update", extractContext),
+  requirePermission(PERMISSIONS.PM_CHECKLIST_TEMPLATE_UPDATE, extractContext),
   checklistTemplateController.updateTemplate,
 );
 taskRoutes.delete(
   "/checklist-templates/:id",
   requireAuth,
-  requirePermission("checklist-template:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_CHECKLIST_TEMPLATE_DELETE, extractContext),
   checklistTemplateController.deleteTemplate,
 );
 taskRoutes.post(
   "/tasks/:taskId/apply-checklist",
   requireAuth,
-  requirePermission("task:update", extractContext),
+  requirePermission(PERMISSIONS.PM_TASK_UPDATE, extractContext),
   checklistTemplateController.applyTemplate,
 );

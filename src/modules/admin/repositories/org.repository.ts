@@ -60,7 +60,7 @@ export const orgRepository = {
         data: {
           organizationId: org.id,
           userId: data.userId,
-          role: "ORG_ADMIN",
+          role: "owner",
         },
       });
 

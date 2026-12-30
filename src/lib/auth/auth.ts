@@ -7,6 +7,11 @@ import {
   organization,
   twoFactor,
 } from "better-auth/plugins";
+import {
+  adminAc,
+  memberAc,
+  ownerAc,
+} from "better-auth/plugins/organization/access";
 
 import { mailService } from "@/core/mail";
 import { logger } from "@/lib/logger";
@@ -417,6 +422,16 @@ export const auth = betterAuth({
     admin(),
     organization({
       creatorRole: "owner",
+      roles: {
+        owner: ownerAc,
+        admin: adminAc,
+        member: memberAc,
+        // Map legacy UserOrganization role values created by orgRepository so
+        // organization owners retain full Better Auth permissions by default.
+        ORG_OWNER: ownerAc,
+        ORG_ADMIN: ownerAc,
+        ORG_MEMBER: memberAc,
+      },
       schema: {
         member: {
           modelName: "userOrganization",

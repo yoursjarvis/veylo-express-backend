@@ -18,6 +18,68 @@ export const PERMISSIONS = {
   PM_PROJECT_DELETE: "pm:project:delete",
   PM_PROJECT_RESTORE: "pm:project:restore",
   PM_PROJECT_FORCE_DELETE: "pm:project:force-delete",
+  PM_PROJECT_VAULT_READ: "pm:project-vault:read",
+
+  // --- PM Domain: Project Statuses ---
+  PM_PROJECT_STATUS_CREATE: "pm:project-status:create",
+  PM_PROJECT_STATUS_READ: "pm:project-status:read",
+  PM_PROJECT_STATUS_UPDATE: "pm:project-status:update",
+  PM_PROJECT_STATUS_DELETE: "pm:project-status:delete",
+  PM_PROJECT_STATUS_RESTORE: "pm:project-status:restore",
+  PM_PROJECT_STATUS_FORCE_DELETE: "pm:project-status:force-delete",
+
+  // --- PM Domain: Project Custom Fields ---
+  PM_PROJECT_CUSTOM_FIELD_CREATE: "pm:project-custom-field:create",
+  PM_PROJECT_CUSTOM_FIELD_READ: "pm:project-custom-field:read",
+  PM_PROJECT_CUSTOM_FIELD_DELETE: "pm:project-custom-field:delete",
+  PM_PROJECT_CUSTOM_FIELD_RESTORE: "pm:project-custom-field:restore",
+  PM_PROJECT_CUSTOM_FIELD_FORCE_DELETE: "pm:project-custom-field:force-delete",
+
+  // --- PM Domain: Project Webhooks ---
+  PM_PROJECT_WEBHOOK_CREATE: "pm:project-webhook:create",
+  PM_PROJECT_WEBHOOK_READ: "pm:project-webhook:read",
+  PM_PROJECT_WEBHOOK_DELETE: "pm:project-webhook:delete",
+
+  // --- PM Domain: Project Epics ---
+  PM_PROJECT_EPIC_CREATE: "pm:project-epic:create",
+  PM_PROJECT_EPIC_READ: "pm:project-epic:read",
+  PM_PROJECT_EPIC_UPDATE: "pm:project-epic:update",
+  PM_PROJECT_EPIC_DELETE: "pm:project-epic:delete",
+  PM_PROJECT_EPIC_RESTORE: "pm:project-epic:restore",
+  PM_PROJECT_EPIC_FORCE_DELETE: "pm:project-epic:force-delete",
+
+  // --- PM Domain: Project Labels ---
+  PM_PROJECT_LABEL_CREATE: "pm:project-label:create",
+  PM_PROJECT_LABEL_READ: "pm:project-label:read",
+  PM_PROJECT_LABEL_UPDATE: "pm:project-label:update",
+  PM_PROJECT_LABEL_DELETE: "pm:project-label:delete",
+  PM_PROJECT_LABEL_RESTORE: "pm:project-label:restore",
+  PM_PROJECT_LABEL_FORCE_DELETE: "pm:project-label:force-delete",
+
+  // --- PM Domain: Project Milestones ---
+  PM_PROJECT_MILESTONE_CREATE: "pm:project-milestone:create",
+  PM_PROJECT_MILESTONE_READ: "pm:project-milestone:read",
+  PM_PROJECT_MILESTONE_UPDATE: "pm:project-milestone:update",
+  PM_PROJECT_MILESTONE_DELETE: "pm:project-milestone:delete",
+  PM_PROJECT_MILESTONE_RESTORE: "pm:project-milestone:restore",
+  PM_PROJECT_MILESTONE_FORCE_DELETE: "pm:project-milestone:force-delete",
+
+  // --- PM Domain: Project Docs ---
+  PM_PROJECT_DOC_CREATE: "pm:project-doc:create",
+  PM_PROJECT_DOC_VIEW: "pm:project-doc:view",
+  PM_PROJECT_DOC_EDIT: "pm:project-doc:edit",
+  PM_PROJECT_DOC_DELETE: "pm:project-doc:delete",
+  PM_PROJECT_DOC_RESTORE: "pm:project-doc:restore",
+
+  // --- PM Domain: Checklist Templates ---
+  PM_CHECKLIST_TEMPLATE_READ: "pm:checklist-template:read",
+  PM_CHECKLIST_TEMPLATE_CREATE: "pm:checklist-template:create",
+  PM_CHECKLIST_TEMPLATE_UPDATE: "pm:checklist-template:update",
+  PM_CHECKLIST_TEMPLATE_DELETE: "pm:checklist-template:delete",
+
+  // --- PM Domain: KPI ---
+  PM_KPI_VIEW_ADMIN: "pm:kpi:view-admin",
+  PM_KPI_VIEW_MEMBER: "pm:kpi:view-member",
 
   // --- PM Domain: Tasks (pm:task:*) ---
   PM_TASK_CREATE: "pm:task:create",

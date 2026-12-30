@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { z } from "zod";
 
 import { mediaService } from "@/core/media";
 import { asyncHandler } from "@/core/middleware/async-handler.middleware";
@@ -131,9 +132,39 @@ export const taskController = {
     const task = await taskService.getTask(taskId, userId);
     await verifyProjectAccess(req, task.projectId, "task:update");
 
-    await mediaService.deleteMedia(attachmentId);
+    const deleted = await mediaService.deleteMedia(attachmentId, {
+      modelType: "Task",
+      modelId: taskId,
+    });
+    if (!deleted) {
+      throw new NotFoundException("Attachment not found");
+    }
 
     return ok(res, "Attachment deleted successfully");
+  }),
+
+  bulkDeleteAttachments: asyncHandler(async (req: Request, res: Response) => {
+    const taskId = req.params.taskId as string;
+    const { userId } = await resolveSession(req);
+
+    const schema = z.object({
+      attachmentIds: z.array(z.string().uuid()).min(1),
+    });
+    const { attachmentIds } = schema.parse(req.body);
+
+    const task = await taskService.getTask(taskId, userId);
+    await verifyProjectAccess(req, task.projectId, "task:update");
+
+    const result = await mediaService.deleteMediaMany(attachmentIds, {
+      modelType: "Task",
+      modelId: taskId,
+    });
+
+    if (result.deletedCount === 0) {
+      throw new NotFoundException("No matching attachments found to delete");
+    }
+
+    return ok(res, "Attachments deleted successfully", result);
   }),
 
   restoreTask: asyncHandler(async (req: Request, res: Response) => {

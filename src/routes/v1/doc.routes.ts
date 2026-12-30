@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { PERMISSIONS } from "@/core/constants/permissions";
 import { requirePermission, extractContext } from "@/core/middleware/rbac.middleware";
 import { requireAuth } from "@/core/middleware/require-auth.middleware";
 import { docController } from "@/modules/pm/controllers/doc.controller";
@@ -10,13 +11,13 @@ export const docRoutes = Router();
 docRoutes.post(
   "/projects/:projectId/docs",
   requireAuth,
-  requirePermission("project-doc:create", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DOC_CREATE, extractContext),
   docController.createDoc,
 );
 docRoutes.get(
   "/projects/:projectId/docs",
   requireAuth,
-  requirePermission("project-doc:view", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DOC_VIEW, extractContext),
   docController.getProjectDocs,
 );
 docRoutes.get(
@@ -39,25 +40,25 @@ docRoutes.get(
 docRoutes.get(
   "/docs/:id",
   requireAuth,
-  requirePermission("project-doc:view", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DOC_VIEW, extractContext),
   docController.getDoc,
 );
 docRoutes.patch(
   "/docs/:id",
   requireAuth,
-  requirePermission("project-doc:edit", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DOC_EDIT, extractContext),
   docController.updateDoc,
 );
 docRoutes.delete(
   "/docs/:id",
   requireAuth,
-  requirePermission("project-doc:delete", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DOC_DELETE, extractContext),
   docController.deleteDoc,
 );
 docRoutes.post(
   "/docs/:id/restore",
   requireAuth,
-  requirePermission("project-doc:restore", extractContext),
+  requirePermission(PERMISSIONS.PM_PROJECT_DOC_RESTORE, extractContext),
   docController.restoreDoc,
 );
 docRoutes.post("/docs/:id/duplicate", requireAuth, docController.duplicateDoc);

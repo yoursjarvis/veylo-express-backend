@@ -73,6 +73,7 @@ export class MediaService {
       where: {
         modelType,
         modelId,
+        deletedAt: null,
         ...(collectionName ? { collectionName } : {}),
       },
       orderBy: {
@@ -81,49 +82,116 @@ export class MediaService {
     });
   }
 
-  async deleteMedia(mediaId: string) {
-    const media = await prisma.media.findUnique({ where: { id: mediaId } });
-    if (!media) return;
+  private async removeFilesFromDisk(media: {
+    disk: string;
+    modelType: string;
+    collectionName: string;
+    fileName: string;
+    generatedConversions: unknown;
+  }) {
+    if (media.disk !== "local") return;
 
-    // Delete file from disk
-    if (media.disk === "local") {
-      const root = config("storage.disks.local.root");
-      const relativePath = path.join(
-        media.modelType,
-        media.collectionName,
-        media.fileName,
-      );
-      const fullPath = path.join(process.cwd(), root, relativePath);
-      try {
-        await fs.unlink(fullPath);
-      } catch (error) {
-        logger.error({ error, fullPath }, "[MEDIA] Failed to delete file");
-      }
+    const root = config("storage.disks.local.root");
+    const relativePath = path.join(
+      media.modelType,
+      media.collectionName,
+      media.fileName,
+    );
+    const fullPath = path.join(process.cwd(), root, relativePath);
+    try {
+      await fs.unlink(fullPath);
+    } catch (error) {
+      logger.error({ error, fullPath }, "[MEDIA] Failed to delete file");
+    }
 
-      // Delete conversions
-      const conversions =
-        (media.generatedConversions as Record<string, { fileName?: string }>) ||
-        {};
-      for (const conversion of Object.values(conversions)) {
-        if (conversion.fileName) {
-          const conversionPath = path.join(
-            process.cwd(),
-            root,
-            media.modelType,
-            media.collectionName,
-            "conversions",
-            conversion.fileName,
-          );
-          try {
-            await fs.unlink(conversionPath);
-          } catch {
-            // Ignore if conversion doesn't exist
-          }
+    const conversions =
+      (media.generatedConversions as Record<string, { fileName?: string }>) ||
+      {};
+    for (const conversion of Object.values(conversions)) {
+      if (conversion.fileName) {
+        const conversionPath = path.join(
+          process.cwd(),
+          root,
+          media.modelType,
+          media.collectionName,
+          "conversions",
+          conversion.fileName,
+        );
+        try {
+          await fs.unlink(conversionPath);
+        } catch {
+          // Ignore if conversion doesn't exist
         }
       }
     }
+  }
 
-    await prisma.media.delete({ where: { id: mediaId } });
+  async deleteMedia(
+    mediaId: string,
+    scope?: { modelType: string; modelId: string },
+  ): Promise<boolean> {
+    const media = await prisma.media.findFirst({
+      where: {
+        id: mediaId,
+        ...(scope ? { modelType: scope.modelType, modelId: scope.modelId } : {}),
+      },
+      include: {
+        versions: true,
+      },
+    });
+    if (!media) return false;
+
+    for (const version of media.versions) {
+      await this.removeFilesFromDisk(version);
+    }
+    await this.removeFilesFromDisk(media);
+
+    await prisma.media.delete({ where: { id: media.id } });
+    return true;
+  }
+
+  async deleteMediaMany(
+    mediaIds: string[],
+    scope?: { modelType: string; modelId: string },
+  ): Promise<{ deletedCount: number; deletedIds: string[] }> {
+    const uniqueIds = Array.from(new Set(mediaIds));
+    if (uniqueIds.length === 0) {
+      return { deletedCount: 0, deletedIds: [] };
+    }
+
+    const mediaRecords = await prisma.media.findMany({
+      where: {
+        id: { in: uniqueIds },
+        ...(scope ? { modelType: scope.modelType, modelId: scope.modelId } : {}),
+      },
+      include: {
+        versions: true,
+      },
+    });
+
+    if (mediaRecords.length === 0) {
+      return { deletedCount: 0, deletedIds: [] };
+    }
+
+    for (const media of mediaRecords) {
+      for (const version of media.versions) {
+        await this.removeFilesFromDisk(version);
+      }
+      await this.removeFilesFromDisk(media);
+    }
+
+    const foundIds = mediaRecords.map((m) => m.id);
+    await prisma.media.deleteMany({
+      where: {
+        id: { in: foundIds },
+        ...(scope ? { modelType: scope.modelType, modelId: scope.modelId } : {}),
+      },
+    });
+
+    return {
+      deletedCount: foundIds.length,
+      deletedIds: foundIds,
+    };
   }
 
   async getUrl(mediaId: string): Promise<string | null> {
