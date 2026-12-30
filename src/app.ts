@@ -136,10 +136,13 @@ app.use("/admin/queues", bullBoardAdapter.getRouter());
 app.use((req, _res, next) => {
   if (!req.headers.authorization) {
     const customToken = req.headers["x-session-token"] as string | undefined;
-    const queryToken = typeof req.query?.token === "string" ? req.query.token : undefined;
+    const queryToken =
+      typeof req.query?.token === "string" ? req.query.token : undefined;
     let cookieToken: string | undefined;
     if (req.headers.cookie) {
-      const match = req.headers.cookie.match(/(?:__Secure-)?better-auth\.session_token=([^;]+)/);
+      const match = req.headers.cookie.match(
+        /(?:__Secure-)?better-auth\.session_token=([^;]+)/,
+      );
       if (match && match[1]) {
         let val = match[1].trim();
         if (val.startsWith('"') && val.endsWith('"')) {
@@ -150,7 +153,9 @@ app.use((req, _res, next) => {
         }
         try {
           val = decodeURIComponent(val);
-        } catch {}
+        } catch {
+          // Keep the original value if it is not valid URI encoding
+        }
         cookieToken = val.split(".")[0];
       }
     }
@@ -162,7 +167,9 @@ app.use((req, _res, next) => {
 
   const cookieHeader = req.headers.cookie;
   if (cookieHeader && typeof cookieHeader === "string") {
-    const hasSecure = cookieHeader.includes("__Secure-better-auth.session_token=");
+    const hasSecure = cookieHeader.includes(
+      "__Secure-better-auth.session_token=",
+    );
     const hasNormal = cookieHeader.includes("better-auth.session_token=");
     if (hasNormal && !hasSecure) {
       const match = cookieHeader.match(/better-auth\.session_token=([^;]+)/);
@@ -170,7 +177,9 @@ app.use((req, _res, next) => {
         req.headers.cookie += `; __Secure-better-auth.session_token=${match[1]}`;
       }
     } else if (hasSecure && !hasNormal) {
-      const match = cookieHeader.match(/__Secure-better-auth\.session_token=([^;]+)/);
+      const match = cookieHeader.match(
+        /__Secure-better-auth\.session_token=([^;]+)/,
+      );
       if (match) {
         req.headers.cookie += `; better-auth.session_token=${match[1]}`;
       }
